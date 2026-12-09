@@ -23,6 +23,13 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 - **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
 - La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
 
+## Retoques de 0.6.1
+
+- **Comparador equilibrado**: en escritorio la tarjeta con datos y la tarjeta vacía comparten altura (comprobado en la prueba de navegador). La primera lleva borde naranja discreto; la segunda, borde verde discontinuo con la única acción «Añadir segunda ciudad».
+- **Hora frente a dato**: se separan «Hora del dato» y «Fecha válida» y se añade la aclaración «Es la hora del dato consultado, no un reloj en directo».
+- **Estaciones**: icono SVG de antena en el estado vacío, «Buscar una ciudad» como acción principal y contadores con etiqueta accesible («0 de 5 favoritas guardadas»). Los botones de borrado pasan a ser discretos y siguen desactivados con listas vacías.
+- **Más aire** entre comparador, estaciones y cierre, sin añadir efectos.
+
 ## Publicación en GitHub Pages
 
 La aplicación es un frontend que consulta Open-Meteo desde el navegador, así que se publica como sitio estático: **no requiere servidor propio ni Docker**.
@@ -111,7 +118,7 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run check          # ESLint, pruebas, TypeScript, build y formato
 npx playwright install chromium
-npm run test:e2e       # 25 pruebas con respuestas simuladas y Axe
+npm run test:e2e       # 26 pruebas con respuestas simuladas y Axe
 npm run build          # salida estática en dist/
 ```
 
@@ -153,4 +160,4 @@ Las ilustraciones WebP de `src/images/` (Vite las reescribe con hash al compilar
 - `.github/workflows/deploy-pages.yml`: compilación y publicación en GitHub Pages desde `master`.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.6.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.6.1**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

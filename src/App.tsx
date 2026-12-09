@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Antenna,
   ArrowDownRight,
   ArrowLeft,
   ArrowRight,
@@ -188,22 +189,27 @@ function CityCard({
           </p>
           <dl className="compare-times">
             <div>
-              <dt>Hora local</dt>
+              <dt>Hora del dato</dt>
               <dd>
                 {formatHour(current?.time, prefs.clock)}
                 <span>{result.data.timezone}</span>
               </dd>
             </div>
             <div>
-              <dt>Dato válido</dt>
+              <dt>Fecha válida</dt>
               <dd>
                 {current?.time
                   ? formatDate(current.time.slice(0, 10))
                   : "No disponible"}
-                <span>{formatHour(current?.time, prefs.clock)}</span>
+                <span>
+                  {current?.time ? "Día local de la ciudad" : "Sin dato"}
+                </span>
               </dd>
             </div>
           </dl>
+          <p className="compare-note">
+            Es la hora del dato consultado, no un reloj en directo.
+          </p>
           <div className="compare-stats">
             <span>
               Viento
@@ -1850,7 +1856,10 @@ export default function App() {
                   <Heart size={17} aria-hidden="true" /> Favoritas
                 </h3>
                 <span className="saved-count">
-                  {lists.favorites.length} / 5
+                  <span aria-hidden="true">{lists.favorites.length} / 5</span>
+                  <span className="sr-only">
+                    {lists.favorites.length} de 5 favoritas guardadas
+                  </span>
                 </span>
               </div>
               {lists.favorites.length ? (
@@ -1897,13 +1906,15 @@ export default function App() {
                 </ul>
               ) : (
                 <div className="saved-empty">
-                  <Heart size={26} aria-hidden="true" />
+                  <span className="saved-empty-icon" aria-hidden="true">
+                    <Antenna size={26} />
+                  </span>
                   <p>
                     <strong>Tu observatorio está vacío.</strong> Guarda una
                     ciudad para volver a consultar su cielo rápidamente. La
                     ciudad inicial de ejemplo no se guarda sola.
                   </p>
-                  <a href={`#buscar`} className="text-link">
+                  <a href="#buscar" className="station-consult">
                     Buscar una ciudad{" "}
                     <ArrowRight size={15} aria-hidden="true" />
                   </a>
@@ -1930,7 +1941,12 @@ export default function App() {
                 <h3 id="saved-recent-title">
                   <RefreshCw size={17} aria-hidden="true" /> Consultas recientes
                 </h3>
-                <span className="saved-count">{lists.recent.length} / 5</span>
+                <span className="saved-count">
+                  <span aria-hidden="true">{lists.recent.length} / 5</span>
+                  <span className="sr-only">
+                    {lists.recent.length} de 5 consultas recientes guardadas
+                  </span>
+                </span>
               </div>
               {lists.recent.length ? (
                 <ul className="history-cards">
@@ -1967,7 +1983,9 @@ export default function App() {
                 </ul>
               ) : (
                 <div className="saved-empty">
-                  <Compass size={26} aria-hidden="true" />
+                  <span className="saved-empty-icon" aria-hidden="true">
+                    <Compass size={26} />
+                  </span>
                   <p>
                     Aún no hay consultas recientes. Las ciudades que consultes
                     aparecerán aquí; la ciudad de ejemplo no cuenta hasta que la
@@ -2089,7 +2107,7 @@ export default function App() {
                 Acerca del observatorio{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <a href={`#buscar`} className="text-link">
+              <a href="#buscar" className="text-link">
                 Explorar otra ciudad <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
