@@ -50,3 +50,22 @@ La aparición de la consola dura 260 ms y nunca bloquea el contenido. El movimie
 - Probar 320, 390, 800, 1024 y 1440 px, zoom 200 %, navegación con teclado y lector de pantalla. Verificar siempre sin desbordamiento y con búsqueda antes de imagen en móvil.
 - Mantener `npm run check` y `npm run test:e2e` (incluye Axe) antes de integrar; Axe no reemplaza la revisión humana de contraste, zoom y tecnologías de asistencia. El guion pendiente está en `docs/pruebas-manuales.md`; no dar por verificados dispositivos reales ni un despliegue público sin ejecutarlo.
 - Al añadir otra sección, reutilizar tokens, botones y tipos de tarjeta; no introducir nuevas tonalidades de naranja/verde ni cifras o marcas técnicas que parezcan mediciones inventadas.
+
+## Estilos dinámicos y política de seguridad
+
+El despliegue en GitHub Pages no permite cabeceras HTTP propias, así que la política de seguridad se inserta como `<meta http-equiv>` al compilar, con `style-src 'self'` y **sin** `'unsafe-inline'` (`vite.config.ts`, plugin `cspMeta`; `nginx.conf` mantiene la cabecera equivalente).
+
+Comprobado en Chromium sirviendo la compilación real bajo subruta: con esa política, las barras de temperatura diaria se dibujan correctamente (ancho calculado) y la consola queda limpia. React aplica las propiedades `style` a través del CSSOM, que la CSP no bloquea; aun así, los valores calculados se publican como **variables CSS** para que la posición viva en la hoja de estilos:
+
+```tsx
+<span style={rangeVars(range)} /> // solo variables --range-*
+```
+
+```css
+.day-range > span {
+  left: var(--range-left, 0%);
+  width: var(--range-width, 0%);
+}
+```
+
+Regla para futuras aportaciones: no introducir `'unsafe-inline'` en la CSP para "arreglar" un estilo. Si un componente necesita valores dinámicos, usar variables CSS y una regla en `observatory.css`. La prueba de navegador comprueba que la barra diaria tiene ancho real, de modo que un cambio de política que la rompa falle en CI.

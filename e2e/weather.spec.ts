@@ -430,6 +430,13 @@ test("observatorio prioriza datos reales, iconos y rango diario en móvil peque�
   await expect(page.locator(".weather-grid")).toHaveClass(/theme-night/);
   await expect(page.locator(".metric-wide")).toContainText("0 mm");
   await expect(page.locator(".day-range")).toHaveCount(2);
+  // La barra debe tener geometría real: si la política de seguridad bloquease
+  // los estilos, quedaría a cero y el aviso se perdería.
+  const barWidth = await page
+    .locator(".day-range > span")
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().width);
+  expect(barWidth).toBeGreaterThan(0);
   await expect(page.locator(".hour-description").first()).toHaveText(
     "Poco nuboso",
   );
