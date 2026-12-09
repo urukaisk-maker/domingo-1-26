@@ -5,6 +5,7 @@ import {
   useState,
   type ComponentType,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import {
   ArrowDownRight,
@@ -130,36 +131,70 @@ function CityCard({
   place,
   result,
   prefs,
+  tone = "primary",
+  actions,
 }: {
   place: Place;
   result: WeatherResult | null;
   prefs: Preferences;
+  tone?: "primary" | "secondary";
+  actions?: ReactNode;
 }) {
   const current = result?.data.current;
   const Icon = iconFor(current?.weather_code, current?.is_day !== 0);
   const tempUnit = prefs.temperature === "celsius" ? " °C" : " °F";
   const windUnit = prefs.wind === "kmh" ? " km/h" : " mph";
   return (
-    <article className="compare-card">
-      <span className="section-kicker">{placeName(place)}</span>
+    <article className={`compare-card compare-card-${tone}`}>
+      <div className="compare-card-top">
+        <span className="station-label">
+          <span className="station-dot" aria-hidden="true" />
+          {tone === "primary" ? "ESTACIÓN PRINCIPAL" : "ESTACIÓN COMPARADA"}
+        </span>
+        <span className="compare-zone">
+          {result?.data.timezone ?? "Zona local"}
+        </span>
+      </div>
+      <h3 className="compare-city">{placeName(place)}</h3>
       {result ? (
         <>
           <div className="compare-current">
-            <Icon size={38} aria-hidden="true" />
+            <Icon size={40} aria-hidden="true" />
             <strong>{formatValue(current?.temperature_2m, tempUnit)}</strong>
           </div>
-          <p>
-            {weatherLabel(current?.weather_code)} · Válido:{" "}
-            {current?.time?.slice(0, 10) ?? "fecha no disponible"} ·{" "}
-            {formatHour(current?.time, prefs.clock)} ({result.data.timezone})
+          <p className="compare-condition">
+            {weatherLabel(current?.weather_code)}
+            {typeof current?.apparent_temperature === "number" && (
+              <span>
+                Sensación {formatValue(current.apparent_temperature, tempUnit)}
+              </span>
+            )}
           </p>
+          <dl className="compare-times">
+            <div>
+              <dt>Hora local</dt>
+              <dd>
+                {formatHour(current?.time, prefs.clock)}
+                <span>{result.data.timezone}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Dato válido</dt>
+              <dd>
+                {current?.time
+                  ? formatDate(current.time.slice(0, 10))
+                  : "No disponible"}
+                <span>{formatHour(current?.time, prefs.clock)}</span>
+              </dd>
+            </div>
+          </dl>
           <div className="compare-stats">
             <span>
-              Viento{" "}
+              Viento
               <strong>{formatValue(current?.wind_speed_10m, windUnit)}</strong>
             </span>
             <span>
-              Humedad actual{" "}
+              Humedad
               <strong>
                 {formatValue(current?.relative_humidity_2m, " %")}
               </strong>
@@ -168,8 +203,11 @@ function CityCard({
           <DataCredit />
         </>
       ) : (
-        <p role="status">Consultando esta ciudad…</p>
+        <p className="compare-loading" role="status">
+          Consultando esta ciudad…
+        </p>
       )}
+      {actions && <div className="compare-card-actions">{actions}</div>}
     </article>
   );
 }
@@ -1177,17 +1215,12 @@ export default function App() {
                     type="button"
                     onClick={toggleFavorite}
                     disabled={typeof place.id !== "number"}
-                    aria-label={
-                      isFavorite
-                        ? "Quitar ciudad de favoritas"
-                        : "Guardar ciudad en favoritas"
-                    }
                   >
                     <Heart
                       size={16}
                       fill={isFavorite ? "currentColor" : "none"}
                     />{" "}
-                    {isFavorite ? "Guardada" : "Guardar ciudad"}
+                    {isFavorite ? "En favoritas" : "Guardar en favoritas"}
                   </button>
                   <button
                     type="button"
@@ -1654,95 +1687,71 @@ export default function App() {
             <div>
               <span className="section-kicker">03 / COMPARACIÓN</span>
               <h2 id="compare-title">
-                Compara <em>horizontes.</em>
+                Dos ciudades, <em>dos horizontes.</em>
               </h2>
               <p>
-                Condiciones actuales del modelo; cada ciudad muestra su hora
-                local y el momento válido. No se comparan pronósticos de
-                periodos distintos.
+                Condiciones actuales del modelo. Cada tarjeta muestra su hora
+                local y el momento válido del dato; no se comparan pronósticos
+                de periodos distintos.
               </p>
             </div>
-            <button
-              className="refresh-button"
-              type="button"
-              onClick={startCompare}
-            >
-              <Globe2 size={16} aria-hidden="true" />{" "}
-              {comparePlace
-                ? "Cambiar segunda ciudad"
-                : "Añadir segunda ciudad"}
-            </button>
           </div>
-          {!comparePlace && (
-            <div className="compare-empty">
-              <Globe2 size={32} aria-hidden="true" />
-              <h3>Compara dos horizontes.</h3>
-              <p>
-                Añade otra ciudad para ver sus condiciones actuales junto a la
-                ubicación principal.
-              </p>
-              <button
-                type="button"
-                className="primary-button"
-                onClick={startCompare}
-              >
-                Añadir ciudad <ArrowRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-          {comparePlace && (
-            <>
-              {result &&
-                compareResult &&
-                (() => {
-                  const a =
-                    Date.parse(`${result.data.current?.time}Z`) -
-                    result.data.utc_offset_seconds * 1000;
-                  const b =
-                    Date.parse(`${compareResult.data.current?.time}Z`) -
-                    compareResult.data.utc_offset_seconds * 1000;
-                  return (
-                    (!Number.isFinite(a) ||
-                      !Number.isFinite(b) ||
-                      Math.abs(a - b) > 60 * 60 * 1000) && (
-                      <p className="data-notice" role="status">
-                        Los datos no son simultáneos; compara las horas válidas
-                        de cada ciudad antes de interpretarlos.
-                      </p>
-                    )
-                  );
-                })()}
-              <div className="comparison-grid" data-label="VS">
-                <CityCard place={place} result={result} prefs={prefs} />
-                {compareError && !compareResult ? (
-                  <div className="compare-card" role="alert">
-                    No hemos podido consultar {comparePlace.name}:{" "}
-                    {compareError}
-                    <button
-                      className="text-link"
-                      type="button"
-                      onClick={() => {
-                        setCompareRefresh((n) => n + 1);
-                        setCompareError("");
-                      }}
-                    >
-                      Reintentar
-                    </button>
-                  </div>
-                ) : (
-                  <CityCard
-                    place={comparePlace}
-                    result={compareResult}
-                    prefs={prefs}
-                  />
-                )}
-              </div>
-              {compareError && compareResult && (
-                <p className="data-notice" role="alert">
-                  No se pudo actualizar {comparePlace.name}: {compareError}.
-                  Conservamos su último dato válido.{" "}
+          {result &&
+            comparePlace &&
+            compareResult &&
+            (() => {
+              const a =
+                Date.parse(`${result.data.current?.time}Z`) -
+                result.data.utc_offset_seconds * 1000;
+              const b =
+                Date.parse(`${compareResult.data.current?.time}Z`) -
+                compareResult.data.utc_offset_seconds * 1000;
+              return (
+                (!Number.isFinite(a) ||
+                  !Number.isFinite(b) ||
+                  Math.abs(a - b) > 60 * 60 * 1000) && (
+                  <p className="data-notice" role="status">
+                    Los datos no son simultáneos; compara las horas válidas de
+                    cada ciudad antes de interpretarlos.
+                  </p>
+                )
+              );
+            })()}
+          <div className={`comparison-grid${comparePlace ? "" : " is-single"}`}>
+            <CityCard place={place} result={result} prefs={prefs} />
+            {!comparePlace ? (
+              <div className="compare-slot">
+                <div className="compare-slot-inner">
+                  <Globe2 size={30} aria-hidden="true" />
+                  <h3>Segundo horizonte</h3>
+                  <p>
+                    Añade otra ciudad para ver sus condiciones actuales junto a
+                    la estación principal.
+                  </p>
                   <button
                     type="button"
+                    className="primary-button"
+                    onClick={startCompare}
+                  >
+                    Añadir segunda ciudad{" "}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ) : compareError && !compareResult ? (
+              <div className="compare-card compare-card-secondary" role="alert">
+                <span className="station-label">
+                  <span className="station-dot" aria-hidden="true" />
+                  ESTACIÓN COMPARADA
+                </span>
+                <h3 className="compare-city">{placeName(comparePlace)}</h3>
+                <p className="compare-loading">
+                  No hemos podido consultar sus datos: {compareError}
+                </p>
+                <div className="compare-card-actions">
+                  <button
+                    type="button"
+                    className="text-link"
                     onClick={() => {
                       setCompareRefresh((n) => n + 1);
                       setCompareError("");
@@ -1750,29 +1759,53 @@ export default function App() {
                   >
                     Reintentar
                   </button>
-                </p>
-              )}
+                </div>
+              </div>
+            ) : (
+              <CityCard
+                place={comparePlace}
+                result={compareResult}
+                prefs={prefs}
+                tone="secondary"
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={startCompare}
+                    >
+                      <Globe2 size={15} aria-hidden="true" /> Cambiar ciudad
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link text-link-quiet"
+                      onClick={() => {
+                        setComparePlace(null);
+                        setCompareResult(null);
+                        setCompareError("");
+                      }}
+                    >
+                      <X size={15} aria-hidden="true" /> Quitar ciudad
+                    </button>
+                  </>
+                }
+              />
+            )}
+          </div>
+          {comparePlace && compareError && compareResult && (
+            <p className="data-notice" role="alert">
+              No se pudo actualizar {comparePlace.name}: {compareError}.
+              Conservamos su último dato válido.{" "}
               <button
                 type="button"
-                className="text-link"
                 onClick={() => {
-                  document.getElementById("buscar")?.scrollIntoView();
-                  searchInput.current?.focus();
+                  setCompareRefresh((n) => n + 1);
+                  setCompareError("");
                 }}
               >
-                Cambiar primera ciudad
+                Reintentar
               </button>
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => {
-                  setComparePlace(null);
-                  setCompareResult(null);
-                }}
-              >
-                Quitar comparación <X size={15} />
-              </button>
-            </>
+            </p>
           )}
         </section>
 
@@ -1801,35 +1834,63 @@ export default function App() {
               tabIndex={-1}
               aria-labelledby="saved-favorites-title"
             >
-              <h3 id="saved-favorites-title">
-                <Heart size={17} aria-hidden="true" /> Favoritas
-              </h3>
+              <div className="saved-panel-head">
+                <h3 id="saved-favorites-title">
+                  <Heart size={17} aria-hidden="true" /> Favoritas
+                </h3>
+                <span className="saved-count">
+                  {lists.favorites.length} / 5
+                </span>
+              </div>
               {lists.favorites.length ? (
-                <div className="saved-list">
+                <ul className="station-cards">
                   {lists.favorites.map((city) => (
-                    <div className="saved-row" key={city.id}>
-                      <button
-                        type="button"
-                        onClick={() => choosePlace(city, "primary")}
-                      >
-                        <Heart size={14} aria-hidden="true" /> {placeName(city)}{" "}
-                        <span>Consultar</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Quitar ${city.name} de favoritas`}
-                        onClick={() => removeCity("favorites", city.id)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </div>
+                    <li className="station-card" key={city.id}>
+                      <div className="station-card-head">
+                        <span className="station-label">
+                          <span className="station-dot" aria-hidden="true" />
+                          ESTACIÓN GUARDADA
+                        </span>
+                        <Heart
+                          size={15}
+                          aria-hidden="true"
+                          className="station-heart"
+                        />
+                      </div>
+                      <p className="station-name">{city.name}</p>
+                      <p className="station-region">
+                        {[city.admin1, city.country]
+                          .filter(Boolean)
+                          .join(", ") || "Región no disponible"}
+                      </p>
+                      <div className="station-actions">
+                        <button
+                          type="button"
+                          className="station-consult"
+                          onClick={() => choosePlace(city, "primary")}
+                        >
+                          Consultar
+                        </button>
+                        <button
+                          type="button"
+                          className="station-remove"
+                          aria-label={`Quitar de favoritas: ${placeName(city)}`}
+                          onClick={() => removeCity("favorites", city.id)}
+                        >
+                          <Trash2 size={14} aria-hidden="true" /> Quitar de
+                          favoritas
+                        </button>
+                      </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
                 <div className="saved-empty">
+                  <Heart size={26} aria-hidden="true" />
                   <p>
                     <strong>Tu observatorio está vacío.</strong> Guarda una
-                    ciudad para volver a consultar su cielo rápidamente.
+                    ciudad para volver a consultar su cielo rápidamente. La
+                    ciudad inicial de ejemplo no se guarda sola.
                   </p>
                   <a href="#buscar" className="text-link">
                     Buscar una ciudad{" "}
@@ -1843,7 +1904,7 @@ export default function App() {
                 disabled={!lists.favorites.length}
                 onClick={() => setClearTarget("favorites")}
               >
-                <Trash2 size={15} /> Borrar favoritas
+                <Trash2 size={15} aria-hidden="true" /> Borrar favoritas
               </button>
             </div>
             <div
@@ -1854,37 +1915,54 @@ export default function App() {
               tabIndex={-1}
               aria-labelledby="saved-recent-title"
             >
-              <h3 id="saved-recent-title">
-                <RefreshCw size={17} aria-hidden="true" /> Consultas recientes
-              </h3>
+              <div className="saved-panel-head">
+                <h3 id="saved-recent-title">
+                  <RefreshCw size={17} aria-hidden="true" /> Consultas recientes
+                </h3>
+                <span className="saved-count">{lists.recent.length} / 5</span>
+              </div>
               {lists.recent.length ? (
-                <div className="saved-list">
+                <ul className="history-cards">
                   {lists.recent.map((city) => (
-                    <div className="saved-row" key={city.id}>
+                    <li className="history-card" key={city.id}>
                       <button
                         type="button"
+                        className="history-open"
                         onClick={() => choosePlace(city, "primary")}
                       >
-                        {placeName(city)}
-                        {lists.favorites.some((fav) => fav.id === city.id) && (
-                          <small>Favorita</small>
-                        )}
+                        <MapPin size={16} aria-hidden="true" />
+                        <span className="history-text">
+                          <strong>{city.name}</strong>
+                          <small>
+                            {[city.admin1, city.country]
+                              .filter(Boolean)
+                              .join(", ") || "Región no disponible"}
+                            {lists.favorites.some(
+                              (fav) => fav.id === city.id,
+                            ) && " · Favorita"}
+                          </small>
+                        </span>
                       </button>
                       <button
                         type="button"
-                        aria-label={`Quitar ${city.name} de recientes`}
+                        className="history-remove"
+                        aria-label={`Quitar de recientes: ${placeName(city)}`}
                         onClick={() => removeCity("recent", city.id)}
                       >
-                        <Trash2 size={16} aria-hidden="true" />
+                        <X size={15} aria-hidden="true" />
                       </button>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               ) : (
-                <p>
-                  Todavía no hay consultas recientes. Las ciudades que consultes
-                  aparecerán aquí (Reus es solo el ejemplo inicial).
-                </p>
+                <div className="saved-empty">
+                  <Compass size={26} aria-hidden="true" />
+                  <p>
+                    Aún no hay consultas recientes. Las ciudades que consultes
+                    aparecerán aquí; la ciudad de ejemplo no cuenta hasta que la
+                    consultes o la guardes.
+                  </p>
+                </div>
               )}
               <button
                 type="button"
@@ -1892,7 +1970,7 @@ export default function App() {
                 disabled={!lists.recent.length}
                 onClick={() => setClearTarget("recent")}
               >
-                <Trash2 size={15} /> Borrar historial
+                <Trash2 size={15} aria-hidden="true" /> Borrar historial
               </button>
             </div>
           </div>
@@ -1902,7 +1980,8 @@ export default function App() {
             disabled={!lists.favorites.length && !lists.recent.length}
             onClick={() => setClearTarget("all")}
           >
-            <Trash2 size={15} /> Borrar todas las ciudades guardadas
+            <Trash2 size={15} aria-hidden="true" /> Borrar todas las ciudades
+            guardadas
           </button>
           {clearTarget && (
             <div
@@ -1933,9 +2012,11 @@ export default function App() {
             </p>
           )}
           <p className="controls-note">
-            Las ciudades guardadas y preferencias desaparecen si borras los
-            datos del navegador. La ubicación GPS nunca se guarda en estas
-            listas.
+            «Tus estaciones» borra solo ciudades guardadas; las{" "}
+            <strong>preferencias</strong> (unidades y formato horario) se
+            restablecen en el panel de personalización, no aquí. Todo lo
+            guardado desaparece si borras los datos del navegador. La ubicación
+            GPS nunca se guarda en estas listas.
           </p>
         </section>
 
@@ -1944,31 +2025,40 @@ export default function App() {
           id="acerca"
           aria-labelledby="about-title"
         >
-          <div className="about-image">
-            <picture>
-              <source
-                media="(max-width: 600px)"
-                srcSet="/images/observatory-station-mobile.webp"
-              />
-              <img
-                src="/images/observatory-station.webp"
-                alt="Observatorio meteorológico futurista en una montaña, sobre un mar de nubes"
-                width="1200"
-                height="509"
-                loading="lazy"
-              />
-            </picture>
-            <span className="about-image-label">
-              OBSERVATORIO / URUKAIS 001
-            </span>
+          <div className="about-visual">
+            <div className="about-image">
+              <picture>
+                <source
+                  media="(max-width: 600px)"
+                  srcSet="/images/observatory-station-mobile.webp"
+                />
+                <img
+                  src="/images/observatory-station.webp"
+                  alt="Ilustración: observatorio futurista de Urukais en una montaña, sobre un mar de nubes al atardecer"
+                  width="1200"
+                  height="509"
+                  loading="lazy"
+                />
+              </picture>
+              <span className="about-image-label">
+                <span className="station-dot" aria-hidden="true" /> OBSERVATORIO
+                / URUKAIS 001
+              </span>
+            </div>
+            <span className="about-visual-line" aria-hidden="true" />
+            <p className="about-visual-caption">
+              Ilustración del proyecto: una vista del cielo que no representa el
+              tiempo real de ninguna ciudad.
+            </p>
           </div>
           <div className="about-copy">
             <span className="section-kicker">// MÁS ALLÁ DEL PRONÓSTICO</span>
             <h2 id="about-title">
-              Diseñado para
-              <br />
-              <em>mirar más lejos.</em>
+              Diseñado para mirar <em>más lejos.</em>
             </h2>
+            <p className="about-lead">
+              Datos abiertos, una visión clara del cielo.
+            </p>
             <p>
               Urukais-El clima transforma datos meteorológicos abiertos en una
               experiencia clara, ágil y accesible. Sin cuentas, sin
@@ -1986,13 +2076,15 @@ export default function App() {
                 <span>Fuente: Open-Meteo</span>
               </div>
             </div>
-            <a href="#metodologia" className="text-link">
-              Acerca del observatorio{" "}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-            <a href="#buscar" className="text-link">
-              Explorar otra ciudad <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
+            <div className="about-actions">
+              <a href="#metodologia" className="primary-button">
+                Acerca del observatorio{" "}
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+              <a href="#buscar" className="text-link">
+                Explorar otra ciudad <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </section>
         <section
@@ -2014,10 +2106,11 @@ export default function App() {
           </div>
           <div className="about-details-grid">
             <article>
-              <h3>El proyecto y su autor</h3>
+              <span className="panel-number">01</span>
+              <h3>El proyecto</h3>
               <p>
-                URUKAIS—EL CLIMA es una aplicación meteorológica en español
-                creada por{" "}
+                URUKAIS—EL CLIMA es una aplicación meteorológica en español,
+                gratuita y sin cuentas, creada por{" "}
                 <a
                   href="https://urukais.com/"
                   target="_blank"
@@ -2025,7 +2118,10 @@ export default function App() {
                 >
                   Manuel Casimiro Carrasco
                 </a>
-                . Explora también su{" "}
+                .
+              </p>
+              <p>
+                El autor mantiene el{" "}
                 <a
                   href="https://libro.urukais.com/"
                   target="_blank"
@@ -2033,15 +2129,19 @@ export default function App() {
                 >
                   Libro del Desarrollador Web
                 </a>
-                .
+                , un manual abierto sobre el oficio.
               </p>
             </article>
             <article>
+              <span className="panel-number">02</span>
               <h3>Datos y límites</h3>
               <p>
-                La búsqueda de ciudades y la previsión consultan Open-Meteo
-                desde el navegador. Los datos son orientativos, pueden cambiar y
-                no reemplazan las alertas oficiales. Los{" "}
+                La búsqueda y la previsión consultan Open-Meteo desde tu
+                navegador. Los datos son orientativos, cambian con los modelos y
+                no reemplazan las alertas oficiales de tu país.
+              </p>
+              <p>
+                Los{" "}
                 <a
                   href="https://open-meteo.com/en/licence"
                   target="_blank"
@@ -2049,7 +2149,7 @@ export default function App() {
                 >
                   datos tienen licencia CC BY 4.0
                 </a>
-                ; consulta también los{" "}
+                ; revisa los{" "}
                 <a
                   href="https://open-meteo.com/en/terms"
                   target="_blank"
@@ -2061,22 +2161,30 @@ export default function App() {
               </p>
             </article>
             <article>
-              <h3>Privacidad de la ubicación</h3>
+              <span className="panel-number">03</span>
+              <h3>Privacidad</h3>
               <p>
-                La ubicación GPS solo se solicita tras tu confirmación: tu
-                navegador envía esas coordenadas a Open-Meteo para consultar el
-                tiempo cercano. No las guardamos en listas, caché ni enlaces.
-                Las ciudades elegidas y preferencias se guardan únicamente en
-                este navegador; puedes borrarlas desde «Tus estaciones» o los
-                ajustes del navegador. La búsqueda manual funciona sin GPS.
+                Tu ubicación GPS solo se solicita con tu permiso y se envía a
+                Open-Meteo para consultar el tiempo cercano. La aplicación no la
+                guarda en listas, caché ni enlaces compartidos.
+              </p>
+              <p>
+                Ciudades y preferencias se guardan solo en este navegador. Desde
+                «Tus estaciones» borras ciudades; las preferencias se
+                restablecen en el panel de personalización o desde los ajustes
+                del navegador. La búsqueda manual funciona sin GPS.
               </p>
             </article>
             <article>
-              <h3>Diseño y código abierto</h3>
+              <span className="panel-number">04</span>
+              <h3>Diseño y código</h3>
               <p>
-                Las imágenes de este observatorio fueron generadas para el
-                proyecto y optimizadas en WebP; no representan el tiempo real.
-                Los iconos meteorológicos son SVG propios. Consulta el{" "}
+                Ilustraciones generadas para este proyecto y optimizadas en
+                WebP; no representan el tiempo real. Iconos meteorológicos SVG
+                propios.
+              </p>
+              <p>
+                Consulta el{" "}
                 <a
                   href="https://github.com/urukaisk-maker/domingo-1-26"
                   target="_blank"
@@ -2085,7 +2193,7 @@ export default function App() {
                   repositorio en GitHub
                 </a>{" "}
                 y la <a href="/LICENSE.txt">licencia MIT del código</a>,
-                separada de la de los datos y las imágenes.
+                separada de las condiciones de los datos y de las imágenes.
               </p>
             </article>
           </div>
@@ -2098,7 +2206,11 @@ export default function App() {
             height="670"
             loading="lazy"
           />
-          <span>EL MUNDO CAMBIA. MANTENTE UN PASO ADELANTE.</span>
+          <span className="earth-line">
+            EL MUNDO CAMBIA.
+            <em> MANTENTE UN PASO ADELANTE.</em>
+          </span>
+          <span className="earth-rule" />
         </div>
       </main>
       <footer className="site-footer">
@@ -2112,24 +2224,24 @@ export default function App() {
               </p>
               <span className="version">VERSIÓN {version}</span>
             </div>
-            <div className="footer-col">
-              <h3>EXPLORAR</h3>
+            <nav className="footer-col" aria-labelledby="footer-explore">
+              <h3 id="footer-explore">EXPLORAR</h3>
               <a href="#inicio">Inicio</a>
               <a href="#tiempo">El tiempo</a>
               <a href="#buscar">Buscador</a>
               <a href="#prevision">Previsión</a>
               <a href="#comparar">Comparador</a>
               <a href="#acerca">Acerca del proyecto</a>
-              <a href="#metodologia">Metodología y privacidad</a>
-            </div>
-            <div className="footer-col">
-              <h3>RECURSOS</h3>
+              <a href="#metodologia">Metodología</a>
+            </nav>
+            <nav className="footer-col" aria-labelledby="footer-resources">
+              <h3 id="footer-resources">RECURSOS</h3>
               <a
                 href="https://github.com/urukaisk-maker/domingo-1-26"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Código en GitHub <ArrowUpRight size={13} aria-hidden="true" />
+                GitHub <ArrowUpRight size={13} aria-hidden="true" />
               </a>
               <a
                 href="https://libro.urukais.com/"
@@ -2138,6 +2250,13 @@ export default function App() {
               >
                 Libro del Desarrollador Web{" "}
                 <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+              <a
+                href="https://urukais.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Urukais <ArrowUpRight size={13} aria-hidden="true" />
               </a>
               <a href="/LICENSE.txt">Licencia MIT del código</a>
               <a
@@ -2154,7 +2273,7 @@ export default function App() {
               >
                 Datos · CC BY 4.0 <ArrowUpRight size={13} aria-hidden="true" />
               </a>
-            </div>
+            </nav>
             <div className="footer-col footer-info">
               <h3>INFORMACIÓN</h3>
               <p>
@@ -2162,18 +2281,12 @@ export default function App() {
                 meteorológicos oficiales.
               </p>
               <p>
-                Las peticiones salen de tu navegador hacia Open-Meteo. Las
-                coordenadas GPS solo se envían al consultar el tiempo cercano;
-                no se guardan ni se comparten. Las ciudades elegidas, favoritas
-                y unidades se guardan localmente en tu navegador. Autor:{" "}
-                <a
-                  href="https://urukais.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Manuel Casimiro Carrasco
-                </a>
-                .
+                Tu ubicación GPS solo se solicita con tu permiso y se envía a
+                Open-Meteo para consultar el tiempo cercano. La aplicación no la
+                guarda en listas, caché ni enlaces compartidos.
+              </p>
+              <p>
+                Ciudades y preferencias se guardan localmente en tu navegador.
               </p>
             </div>
           </div>
@@ -2181,13 +2294,16 @@ export default function App() {
             Ilustraciones originales generadas para Urukais-El clima y
             optimizadas en WebP · Iconos meteorológicos SVG propios · Otros
             iconos: Lucide (ISC) · Fuentes DM Sans y Space Grotesk (SIL OFL).
-            Los datos meteorológicos son de Open-Meteo (CC BY 4.0); la licencia
-            MIT corresponde al código.
+          </p>
+          <p className="footer-credits footer-credits-licences">
+            Código: MIT, © 2026 Manuel Casimiro Carrasco · Datos meteorológicos:
+            Open-Meteo, CC BY 4.0 · Ilustraciones: generadas para este proyecto,
+            condiciones por revisar antes de redistribuirlas.
           </p>
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} Manuel Casimiro Carrasco · Urukais-El
-              clima
+              © {new Date().getFullYear()} Manuel Casimiro Carrasco —{" "}
+              <span className="footer-owner">Urukais-El clima</span>
             </span>
             <span>
               HECHO PARA EXPLORAR EL CIELO{" "}

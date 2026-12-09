@@ -1,6 +1,6 @@
 # Sistema visual — Observatorio atmosférico
 
-Guía de diseño para **Urukais-El clima 0.5.0**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
+Guía de diseño para **Urukais-El clima 0.5.1**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
 
 ## Paleta y jerarquía
 
@@ -32,6 +32,9 @@ Mantener una distribución aproximada de 70 % oscuros, 20 % texto blanco/gris y 
 - Previsión horaria: línea, puntos, hora local, descripción, temperatura, probabilidad y separador de fecha; la primera hora tiene rótulo explícito. Desplazamiento horizontal y flechas visibles en móvil, región enfocada para teclado.
 - Previsión diaria: mínimo y máximo numéricos más barra **decorativa** calculada a partir del rango real de los días disponibles (`temperatureRange` en `src/lib/weather.ts`, con pruebas para negativos, valores iguales y ausencias). Si falta uno de los extremos, o la máxima es menor que la mínima, no se dibuja la barra; nunca se inventa el valor que falta. La cifra siempre acompaña a la barra, de modo que el color no es el único portador de información. Las unidades se obtienen de la preferencia, sin consultas adicionales por favorita.
 - Viento y rachas se muestran juntos pero etiquetados por separado; probabilidad (%) y cantidad (mm) de precipitación nunca comparten cifra ni unidad. La vista nocturna depende de `is_day` y de la hora local de la ciudad.
+- Comparador: una tarjeta principal (acento naranja) y una secundaria (acento verde) separadas por un nodo «VS/COMPARAR»; antes de elegir la segunda hay una tarjeta con borde discontinuo y **una sola** acción. El color nunca es el único identificador: cada tarjeta lleva su etiqueta textual de estación.
+- «Tus estaciones»: tarjetas de favoritas con etiqueta, nombre, región, «Consultar» naranja y «Quitar de favoritas»; historial en filas compactas. Borrado de listas al final y con confirmación; «Restablecer unidades y horario» vive en el panel de personalización, no aquí.
+- Paneles editoriales numerados (01–04) para «Acerca del observatorio»: título blanco, numeración naranja, línea superior verde de 1 px y texto gris claro.
 - Comparador: dos consolas con mismas unidades y horas válidas; «VS» es solo una división visual. Si los momentos no son simultáneos se muestra advertencia textual.
 - Respuestas de error y ausencia de datos mantienen título, explicación y acción por delante de la imagen decorativa. No hay indicadores «En directo», coordenadas decorativas, valores ficticios ni animaciones continuas.
 

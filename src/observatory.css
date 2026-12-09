@@ -1200,3 +1200,800 @@
   outline: 2px solid var(--obs-green);
   outline-offset: 4px;
 }
+
+/* ===== 0.5.1 — Rediseño futurista de comparador, estaciones, observatorio y pie ===== */
+
+.compare-section {
+  background:
+    linear-gradient(90deg, #0b141bf2, #0b141bf7 62%, #101c22f2),
+    url("/images/observatory-earth.webp") center 45% / cover;
+  padding: 46px 30px 34px;
+}
+.compare-section::after,
+.saved-section::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(#bcf39b0d 1px, transparent 1px),
+    linear-gradient(90deg, #bcf39b0d 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(180deg, #000, transparent 78%);
+}
+.compare-section > *,
+.saved-section > * {
+  position: relative;
+  z-index: 1;
+}
+
+.station-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1.4px;
+  color: #cfe0d6;
+}
+.station-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px #ffffff12;
+  flex: none;
+}
+
+.comparison-grid {
+  gap: 26px;
+  align-items: stretch;
+}
+.comparison-grid.is-single {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.compare-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 24px 20px;
+  overflow: hidden;
+}
+.compare-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--obs-orange),
+    #ff914d22 70%,
+    transparent
+  );
+}
+.compare-card-secondary::before {
+  background: linear-gradient(
+    90deg,
+    var(--obs-green),
+    #bcf39b22 70%,
+    transparent
+  );
+}
+.compare-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.compare-card-primary .station-label {
+  color: var(--obs-orange);
+}
+.compare-card-secondary .station-label {
+  color: var(--obs-green);
+}
+.compare-zone {
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1px;
+  color: #aabcb7;
+}
+.compare-city {
+  margin: 0;
+  font:
+    600 clamp(20px, 2.2vw, 26px) "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+}
+.compare-current {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.compare-card-primary .compare-current svg {
+  color: var(--obs-orange);
+}
+.compare-card-secondary .compare-current svg {
+  color: var(--obs-green);
+}
+.compare-current strong {
+  font:
+    600 clamp(38px, 4.4vw, 52px) "Space Grotesk",
+    sans-serif;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.compare-condition {
+  margin: 0;
+  color: #e2ece6;
+}
+.compare-condition span {
+  display: block;
+  color: #b3c5be;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.compare-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid #4c6460;
+  border-bottom: 1px solid #4c6460;
+}
+.compare-times dt {
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1.2px;
+  color: #a9bdb6;
+  text-transform: uppercase;
+}
+.compare-times dd {
+  margin: 4px 0 0;
+  font: 600 17px var(--obs-mono);
+}
+.compare-times dd span {
+  display: block;
+  font-size: 10px;
+  color: #a9bdb6;
+  letter-spacing: 0.6px;
+}
+.compare-stats {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  color: #b8cac3;
+  font-size: 12px;
+}
+.compare-stats span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.compare-stats strong {
+  font: 600 16px var(--obs-mono);
+  color: var(--obs-white);
+}
+.compare-card-actions {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.compare-card-actions .text-link {
+  margin-top: 0;
+}
+.text-link-quiet {
+  color: #c3d3cc;
+  border-color: #7d928c;
+}
+.compare-loading {
+  color: #c5d5ce;
+  margin: 6px 0;
+}
+
+.compare-slot {
+  border: 1px dashed #a9d9a0b3;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 50% 0%, #bcf39b14, transparent 62%), #101a20d9;
+  display: grid;
+  place-items: center;
+  padding: 28px 22px;
+  min-height: 260px;
+}
+.compare-slot-inner {
+  max-width: 360px;
+  text-align: center;
+}
+.compare-slot-inner svg {
+  color: var(--obs-green);
+}
+.compare-slot-inner h3 {
+  margin: 12px 0 6px;
+  font:
+    600 21px "Space Grotesk",
+    sans-serif;
+}
+.compare-slot-inner p {
+  margin: 0 0 18px;
+  color: var(--obs-muted);
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+/* Tus estaciones */
+.saved-section {
+  position: relative;
+  padding-top: 34px;
+}
+.saved-grid {
+  gap: 18px;
+}
+.saved-panel {
+  padding: 22px;
+  border-radius: 6px;
+}
+.saved-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #3f5750;
+}
+.saved-panel-head h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.saved-count {
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1.2px;
+  color: #a9bdb6;
+}
+
+.station-cards,
+.history-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.station-card {
+  position: relative;
+  padding: 16px;
+  border: 1px solid #55706a;
+  border-radius: 5px;
+  background: linear-gradient(150deg, #1e2c32, #141f26);
+}
+.station-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, #bcf39b66, transparent 65%);
+}
+.station-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.station-card .station-label {
+  color: var(--obs-green);
+}
+.station-heart {
+  color: var(--obs-orange);
+}
+.station-name {
+  margin: 10px 0 2px;
+  font:
+    600 18px "Space Grotesk",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.station-region {
+  margin: 0 0 14px;
+  color: #b6c8c1;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.station-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.station-consult {
+  background: var(--obs-orange);
+  color: #12151a;
+  border: 0;
+  border-radius: 4px;
+  padding: 9px 16px;
+  min-height: 40px;
+  font:
+    700 12px "DM Sans",
+    sans-serif;
+}
+.station-consult:hover {
+  background: #ffc196;
+}
+.station-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid #6d8378;
+  border-radius: 4px;
+  color: #d7e4dd;
+  padding: 8px 12px;
+  min-height: 40px;
+  font-size: 12px;
+}
+.station-remove:hover {
+  border-color: var(--obs-orange);
+  color: #fff;
+}
+
+.history-card {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.history-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid #4b635e;
+  border-radius: 5px;
+  background: #182329;
+  color: var(--obs-white);
+  min-height: 52px;
+}
+.history-open svg {
+  color: var(--obs-green);
+  flex: none;
+}
+.history-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.history-text strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.history-text small {
+  color: #a9bdb6;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.history-remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 1px solid #4b635e;
+  border-radius: 5px;
+  background: #16212a;
+  color: #cfdcd6;
+}
+.history-remove:hover {
+  border-color: var(--obs-orange);
+  color: #fff;
+}
+.saved-empty {
+  display: grid;
+  gap: 8px;
+}
+.saved-empty svg {
+  color: #9fc4b4;
+}
+.clear-saved {
+  margin-top: 14px;
+}
+.clear-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Sección del observatorio */
+.about-section {
+  grid-template-columns: 1.08fr 1fr;
+  gap: 4.5%;
+  padding-top: 96px;
+}
+.about-visual {
+  display: grid;
+  gap: 10px;
+}
+.about-image {
+  border-radius: 8px;
+  border: 1px solid #4d6660;
+  box-shadow: 0 24px 60px #0006;
+}
+.about-image-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1.6px;
+  color: #e6f2e6;
+  background: #0c151bcc;
+  border: 1px solid #ffffff26;
+  border-radius: 3px;
+  padding: 6px 10px;
+}
+.about-visual-line {
+  height: 2px;
+  background: linear-gradient(90deg, var(--obs-orange), var(--obs-green));
+  border-radius: 2px;
+}
+.about-visual-caption {
+  margin: 0;
+  color: #a9bdb6;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.about-lead {
+  color: #ffd9bb;
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.about-copy h2 {
+  font-family: "Space Grotesk", sans-serif;
+  letter-spacing: -1.6px;
+}
+.about-copy h2 em {
+  color: var(--obs-orange);
+  font-style: normal;
+}
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  margin-top: 26px;
+}
+.about-actions .primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  text-decoration: none;
+}
+.about-actions .text-link {
+  margin-top: 0;
+}
+
+/* Acerca del observatorio: cuatro paneles numerados */
+.about-details-grid {
+  gap: 16px;
+}
+.about-details-grid article {
+  position: relative;
+  padding: 24px 24px 22px;
+  border-radius: 5px;
+  border: 1px solid #40564f;
+  background: linear-gradient(160deg, #18242a, #101a21);
+}
+.about-details-grid article::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--obs-green), transparent 72%);
+  opacity: 0.8;
+}
+.panel-number {
+  display: block;
+  font: 700 12px var(--obs-mono);
+  letter-spacing: 2px;
+  color: var(--obs-orange);
+  margin-bottom: 6px;
+}
+.about-details-grid h3 {
+  margin: 0 0 10px;
+}
+.about-details-grid p + p {
+  margin-top: 10px;
+}
+
+/* Franja de cierre */
+.earth-band {
+  height: 190px;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 0;
+  border-bottom: 0;
+}
+.earth-band .earth-line {
+  display: grid;
+  gap: 4px;
+  letter-spacing: 2.4px;
+  line-height: 1.25;
+  padding: 0 18px;
+}
+.earth-line {
+  max-width: 100%;
+}
+.earth-band .earth-line em {
+  color: var(--obs-orange);
+  font-style: normal;
+}
+.earth-rule {
+  width: min(420px, 70%);
+  height: 2px;
+  background: linear-gradient(90deg, var(--obs-orange), var(--obs-green));
+  border-radius: 2px;
+}
+
+/* Pie */
+.site-footer {
+  background: #0a1319;
+  border-color: #33474a;
+}
+.footer-main {
+  grid-template-columns: 1.7fr 1fr 1.1fr 1.5fr;
+  gap: 5%;
+  padding: 64px 0 46px;
+}
+.footer-brand p {
+  color: #bccbc6;
+}
+.footer-col h3 {
+  font: 700 10px var(--obs-mono);
+  letter-spacing: 2px;
+  color: #9fb5ae;
+  margin: 0 0 6px;
+}
+.footer-col a {
+  color: #d3dfda;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+.footer-col a:hover,
+.footer-col a:focus-visible {
+  color: var(--obs-green);
+  border-color: var(--obs-green);
+}
+.footer-info p {
+  color: #bccbc6;
+}
+.footer-credits {
+  color: #b8c8c3;
+  font-size: 11px;
+}
+.footer-credits-licences {
+  border-top: 0;
+  padding-top: 0;
+  color: #a9bdb6;
+}
+.footer-bottom {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.footer-owner {
+  color: var(--obs-white);
+  letter-spacing: 1px;
+}
+.footer-bottom span:last-child {
+  color: var(--obs-green);
+}
+
+@media (max-width: 1050px) {
+  .comparison-grid.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 34px 6%;
+  }
+}
+@media (max-width: 800px) {
+  .compare-section {
+    padding: 34px 18px 26px;
+  }
+  .comparison-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparison-grid:before {
+    content: "COMPARAR";
+    top: auto;
+    bottom: -14px;
+    width: 84px;
+    height: 26px;
+    border-radius: 13px;
+    font-size: 10px;
+    letter-spacing: 1.6px;
+  }
+  .about-section {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding-top: 64px;
+  }
+  .about-visual {
+    order: 0;
+  }
+  .about-copy {
+    order: 1;
+  }
+  .footer-main {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .earth-band {
+    height: 168px;
+  }
+}
+@media (max-width: 600px) {
+  .compare-card {
+    padding: 18px 16px 16px;
+  }
+  .compare-times {
+    grid-template-columns: 1fr 1fr;
+  }
+  .compare-section::after,
+  .saved-section::after {
+    background-size: 38px 38px;
+  }
+  .station-actions > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .about-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .about-actions .primary-button,
+  .about-actions .text-link {
+    justify-content: center;
+  }
+}
+
+/* Botones con apariencia de control: el texto enlazado nunca debe parecer un campo. */
+.text-link {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  padding: 4px 0 6px;
+  font:
+    700 12px "DM Sans",
+    sans-serif;
+  letter-spacing: 0.2px;
+}
+.compare-card-actions .text-link {
+  color: #ffd9bb;
+}
+.compare-card-actions .text-link-quiet {
+  color: #cbdbd4;
+}
+.compare-card-actions .text-link:hover {
+  color: var(--obs-green);
+}
+.compare-current {
+  color: var(--obs-white);
+}
+.compare-stats {
+  color: #b8cac3;
+}
+.compare-card p,
+.saved-panel p {
+  color: #c2d3cc;
+}
+.station-consult:focus-visible,
+.station-remove:focus-visible,
+.history-open:focus-visible,
+.history-remove:focus-visible,
+.clear-saved:focus-visible {
+  outline: 2px solid var(--obs-green);
+  outline-offset: 2px;
+}
+
+/* Deshacer el estilo heredado de botón que hacía ilegible «Cambiar/Quitar». */
+.compare-card-actions .text-link,
+.compare-card-actions .text-link-quiet {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  padding: 6px 0 5px;
+  min-height: 0;
+  border-radius: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font:
+    700 12px "DM Sans",
+    sans-serif;
+}
+.compare-card-actions .text-link:hover,
+.compare-card-actions .text-link:focus-visible {
+  color: var(--obs-green);
+}
+.compare-stats span {
+  min-width: 0;
+  flex: 1 1 120px;
+}
+@media (max-width: 600px) {
+  .earth-band {
+    height: auto;
+    min-height: 168px;
+    padding: 26px 0 30px;
+  }
+  .earth-band .earth-line {
+    font-size: clamp(15px, 5vw, 22px);
+    letter-spacing: 1.4px;
+  }
+  .earth-rule {
+    width: 62%;
+  }
+  .footer-bottom {
+    font-size: 10px;
+  }
+}
+
+/* Aparición corta al entrar en pantalla; se anula con movimiento reducido. */
+@media (prefers-reduced-motion: no-preference) {
+  .station-card,
+  .history-card,
+  .compare-card,
+  .about-details-grid article {
+    animation: panel-rise 260ms ease-out both;
+  }
+  .station-card:hover,
+  .about-details-grid article:hover {
+    border-color: #7d9a90;
+  }
+  .compare-slot {
+    transition:
+      border-color 200ms ease,
+      background 200ms ease;
+  }
+  .compare-slot:hover {
+    border-color: #bcf39b;
+  }
+}
+@keyframes panel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .station-card,
+  .history-card,
+  .compare-card,
+  .about-details-grid article {
+    animation: none;
+  }
+  .compare-card,
+  .station-card,
+  .compare-slot,
+  .about-details-grid article,
+  .earth-rule {
+    transition: none;
+  }
+}
