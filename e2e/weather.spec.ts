@@ -147,8 +147,8 @@ test("personaliza unidades, guarda la ciudad y comparte solo su ID", async ({
   await expect(
     page.getByRole("button", { name: "En favoritas" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Preparar enlace" }).click();
-  await page.getByRole("button", { name: "Compartir o copiar enlace" }).click();
+  await page.getByRole("button", { name: "Compartir ciudad" }).click();
+  await page.getByRole("button", { name: "Copiar o compartir enlace" }).click();
   await expect(
     page.getByRole("textbox", { name: "Enlace a la ciudad" }),
   ).toHaveValue(/city=3111933/);
@@ -217,7 +217,7 @@ test("pide ubicación únicamente tras explicarla y no comparte GPS", async ({
   await expect(
     page.getByRole("button", { name: "Guardar en favoritas" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Preparar enlace" }).click();
+  await page.getByRole("button", { name: "Compartir ciudad" }).click();
   await expect(
     page.getByText(/Esta vista es una ubicación GPS temporal/),
   ).toBeVisible();
@@ -785,4 +785,50 @@ test("comparador equilibrado, contadores accesibles y acciones de borrado discre
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+test("las tres horas y la probabilidad diaria quedan explicadas y sin ambigüedad", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".current-bottom")).toContainText("HORA DEL DATO");
+  await expect(page.locator(".data-status")).toContainText("Consultado a las");
+  await expect(page.locator(".data-status")).not.toContainText(
+    "Última consulta",
+  );
+
+  // La probabilidad diaria lleva etiqueta visible, no solo un icono.
+  const dayRain = page.locator(".day-rain").first();
+  await expect(dayRain).toContainText("Prob. máx.");
+  await expect(dayRain.locator(".day-rain-value")).toContainText("%");
+  // El primer día lleva la marca «Hoy» para que 0 % no se lea fuera de contexto.
+  await expect(page.locator(".day-item").first()).toContainText("Hoy");
+
+  // El periodo de precipitación sale de la API y no está fijado en el texto.
+  await expect(page.locator(".metric-card").last()).toContainText(
+    "Acumulada en los",
+  );
+
+  // La acción de compartir se anuncia como lo que es: confirmar antes de copiar.
+  await page.getByRole("button", { name: "Compartir ciudad" }).click();
+  await expect(
+    page.getByRole("button", { name: "Copiar o compartir enlace" }),
+  ).toBeVisible();
+
+  // Guardar en favoritas no añade la ciudad al historial, y el texto lo dice.
+  await page.getByRole("button", { name: "Guardar en favoritas" }).click();
+  await expect(
+    page.getByText(/guardar una en favoritas no la añade a esta lista/),
+  ).toBeVisible();
+  await expect(
+    page.getByText("0 de 5 consultas recientes guardadas"),
+  ).toBeAttached();
+
+  // La guía de las tres horas está en «Sobre estos datos» y se abre sin animación.
+  await page.getByText("Sobre estos datos").click();
+  await expect(page.locator(".hours-key")).toContainText("Hora del dato");
+  await expect(page.locator(".hours-key")).toContainText("Consultado a las");
 });

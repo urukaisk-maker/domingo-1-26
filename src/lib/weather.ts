@@ -183,7 +183,7 @@ export async function getWeatherCached(
   signal?: AbortSignal,
   force = false,
 ) {
-  const key = `${place.latitude},${place.longitude}:${prefs.temperature}:${prefs.wind}`;
+  const key = `${place.latitude},${place.longitude}:${prefs.temperature}:${prefs.wind}:${prefs.clock}`;
   const cached = weatherCache.get(key);
   if (!force && cached && Date.now() - cached.fetchedAt < CACHE_MS)
     return { ...cached, fromCache: true };
@@ -245,7 +245,8 @@ export function precipitationInterval(
   if (seconds == null || !Number.isFinite(seconds) || seconds <= 0)
     return "intervalo no indicado";
   if (seconds < 3600) return `${Math.round(seconds / 60)} min anteriores`;
-  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(seconds / 3600)} h anteriores`;
+  const hours = seconds / 3600;
+  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(hours)} ${hours === 1 ? "hora anterior" : "horas anteriores"}`;
 }
 
 export function formatDay(
@@ -358,8 +359,10 @@ export function temperatureRange(
 
 export function dailyForecast(data: WeatherResponse) {
   const daily = data.daily;
+  const today = data.current?.time?.slice(0, 10);
   return (Array.isArray(daily?.time) ? daily.time : []).map((date, index) => ({
     date,
+    isToday: date === today,
     high: daily?.temperature_2m_max?.[index],
     low: daily?.temperature_2m_min?.[index],
     code: daily?.weather_code?.[index],

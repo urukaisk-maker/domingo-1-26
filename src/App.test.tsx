@@ -241,16 +241,50 @@ describe("personalización y acciones", () => {
     expect(readStored().lists.favorites).toHaveLength(0);
   });
 
+  it("distingue la hora del dato de la hora de consulta y etiqueta la probabilidad diaria", async () => {
+    render(<App />);
+    await screen.findByText("18 °C", { selector: ".temperature" });
+    expect(screen.getByText("HORA DEL DATO")).toBeInTheDocument();
+    expect(document.querySelector(".data-status")).toHaveTextContent(
+      /Consultado a las/,
+    );
+    expect(screen.queryByText(/Última consulta:/)).not.toBeInTheDocument();
+    const dayRain = document.querySelector(".day-rain");
+    expect(dayRain).not.toBeNull();
+    expect(dayRain).toHaveTextContent("Prob. máx.");
+    expect(dayRain).toHaveTextContent("10 %");
+    expect(
+      screen.getByLabelText("Probabilidad máxima de precipitación 10 %"),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".day-today")).toHaveTextContent("Hoy");
+    expect(screen.getByText(/código diario de Open-Meteo/)).toBeInTheDocument();
+    expect(screen.getByText(/Acumulada en los/)).toBeInTheDocument();
+  });
+
+  it("no añade favoritas al historial de consultas y explica la diferencia", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("18 °C", { selector: ".temperature" });
+    await user.click(
+      screen.getByRole("button", { name: "Guardar en favoritas" }),
+    );
+    expect(readStored().lists.favorites).toHaveLength(1);
+    expect(readStored().lists.recent).toHaveLength(0);
+    expect(
+      screen.getByText(/guardar una en favoritas no la añade a esta lista/),
+    ).toBeInTheDocument();
+  });
+
   it("compara dos ciudades y comparte solo el identificador público", async () => {
     const user = userEvent.setup();
     const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
     vi.stubGlobal("navigator", { ...navigator, clipboard });
     render(<App />);
     await screen.findByText("18 °C", { selector: ".temperature" });
-    await user.click(screen.getByRole("button", { name: "Preparar enlace" }));
+    await user.click(screen.getByRole("button", { name: "Compartir ciudad" }));
     expect(clipboard.writeText).not.toHaveBeenCalled();
     await user.click(
-      screen.getByRole("button", { name: "Compartir o copiar enlace" }),
+      screen.getByRole("button", { name: "Copiar o compartir enlace" }),
     );
     expect(clipboard.writeText).toHaveBeenCalledWith(
       expect.stringContaining("city=3111933"),

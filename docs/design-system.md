@@ -1,6 +1,6 @@
 # Sistema visual — Observatorio atmosférico
 
-Guía de diseño para **Urukais-El clima 0.6.1**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
+Guía de diseño para **Urukais-El clima 0.7.0**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
 
 ## Paleta y jerarquía
 
@@ -76,3 +76,10 @@ Regla para futuras aportaciones: no introducir `'unsafe-inline'` en la CSP para 
 - «Hora del dato» y «Fecha válida» se muestran separadas, con la nota de que no es un reloj en directo.
 - Estados vacíos de «Tus estaciones» con icono de antena o brújula, acción principal «Buscar una ciudad» y contador con texto alternativo para lectores de pantalla.
 - Los botones de borrado usan borde fino y no compiten con «Consultar»; permanecen desactivados cuando la lista está vacía.
+
+### Ajustes de 0.7.0
+
+- La cifra de probabilidad diaria se compone de etiqueta («Prob. máx.») y valor: en escritorio se apilan en dos líneas; en móvil comparten línea a la derecha para no crecer en alto. La etiqueta nunca es la única fuente de significado: hay texto alternativo completo en el elemento.
+- «Hoy» aparece como etiqueta con borde, no como color, en la primera fila de la previsión diaria.
+- La guía de las tres horas vive en «Sobre estos datos» como lista corta con filete lateral; se lee en orden y no depende de posición ni de color.
+- La franja superior mantiene separación explícita entre celdas (`column-gap`) para que «FUENTE: OPEN-METEO» y «COBERTURA GLOBAL» no se lean como una sola cadena al copiar el texto.

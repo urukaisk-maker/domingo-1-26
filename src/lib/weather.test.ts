@@ -206,7 +206,8 @@ describe("fechas, unidades y caché", () => {
 describe("periodos y valores", () => {
   it("muestra el intervalo real de acumulación y clasifica UV sin inventar ausentes", () => {
     expect(precipitationInterval(900)).toBe("15 min anteriores");
-    expect(precipitationInterval(3600)).toBe("1 h anteriores");
+    expect(precipitationInterval(3600)).toBe("1 hora anterior");
+    expect(precipitationInterval(7200)).toBe("2 horas anteriores");
     expect(precipitationInterval(undefined)).toBe("intervalo no indicado");
     expect(uvCategory(null)).toBe("No disponible");
     expect(uvCategory(7)).toBe("Alto");
