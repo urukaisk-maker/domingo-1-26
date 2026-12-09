@@ -6,7 +6,7 @@ Sirve para una revisión humana antes de integrar en `master` o publicar una ver
 
 ## 1. Preparación
 
-1. `npm ci && npm run dev` en el equipo de desarrollo.
+1. `npm ci && npm run dev` en el equipo de desarrollo. Para revisar la compilación final sin contenedor: `npm run build && npm run serve` y abre `http://localhost:8081`.
 2. Abre `http://localhost:4173/` (o el puerto que muestre Vite) en el navegador del escritorio. `localhost` es un origen seguro: el GPS puede probarse ahí.
 3. En el móvil de la misma red, abre `http://IP-DEL-EQUIPO:4173/`. **En HTTP la geolocalización suele estar bloqueada**; es el comportamiento esperado. La búsqueda manual debe seguir funcionando.
 4. Impide que el navegador use caché si repites mediciones de tiempos, o pulsa **Actualizar datos**.
