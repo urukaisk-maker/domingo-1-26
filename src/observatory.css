@@ -120,7 +120,7 @@
   background:
     linear-gradient(90deg, #0e1721 0%, #0e172133 28%, transparent 66%),
     linear-gradient(0deg, #0a131bcc, transparent 43%),
-    url("/images/observatory-hero.webp") center / cover no-repeat;
+    url("./images/observatory-hero.webp") center / cover no-repeat;
 }
 .hero-content {
   grid-column: 1;
@@ -472,7 +472,7 @@
   height: 125px;
   background:
     linear-gradient(0deg, #121f26, transparent 55%),
-    url("/images/observatory-error.webp") center / cover;
+    url("./images/observatory-error.webp") center / cover;
   border-radius: 6px;
 }
 .state-panel p {
@@ -608,7 +608,7 @@
   position: relative;
   background:
     linear-gradient(90deg, #0b141bde, #0b141bee),
-    url("/images/observatory-earth.webp") center 45% / cover;
+    url("./images/observatory-earth.webp") center 45% / cover;
   padding: 60px 30px 34px;
   border: 1px solid #35484e;
   border-radius: 8px;
@@ -826,7 +826,7 @@
     border-radius: 0 0 8px 8px;
     background:
       linear-gradient(0deg, #0a141be0, transparent 70%),
-      url("/images/observatory-hero-mobile.webp") center / cover no-repeat;
+      url("./images/observatory-hero-mobile.webp") center / cover no-repeat;
   }
   .hero-observation {
     width: min(310px, calc(100% - 40px));
@@ -1206,7 +1206,7 @@
 .compare-section {
   background:
     linear-gradient(90deg, #0b141bf2, #0b141bf7 62%, #101c22f2),
-    url("/images/observatory-earth.webp") center 45% / cover;
+    url("./images/observatory-earth.webp") center 45% / cover;
   padding: 46px 30px 34px;
 }
 .compare-section::after,

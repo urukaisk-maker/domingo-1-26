@@ -55,6 +55,9 @@ import {
   type WeatherResponse,
 } from "./lib/weather";
 import { version } from "../package.json";
+import stationDesktop from "./images/observatory-station.webp";
+import stationMobile from "./images/observatory-station-mobile.webp";
+import earthImage from "./images/observatory-earth.webp";
 import { WeatherGlyph } from "./components/WeatherGlyph";
 import {
   readStored,
@@ -115,7 +118,7 @@ function DataCredit() {
 
 function Brand() {
   return (
-    <a className="brand" href="#inicio">
+    <a className="brand" href={`${import.meta.env.BASE_URL}#inicio`}>
       <span className="brand-mark">
         <Sun size={22} strokeWidth={2.3} aria-hidden="true" />
       </span>
@@ -694,7 +697,7 @@ export default function App() {
   return (
     <div className="site-shell" id="inicio">
       <div className="top-line" aria-hidden="true" />
-      <a href="#contenido" className="skip-link">
+      <a href={`${import.meta.env.BASE_URL}#contenido`} className="skip-link">
         Saltar al contenido principal
       </a>
       <header className="site-header container">
@@ -712,7 +715,7 @@ export default function App() {
           {nav.map(([id, text]) => (
             <a
               key={id}
-              href={`#${id}`}
+              href={`${import.meta.env.BASE_URL}#${id}`}
               aria-current={active === id ? "location" : undefined}
               onClick={() => {
                 setMenuOpen(false);
@@ -1892,7 +1895,10 @@ export default function App() {
                     ciudad para volver a consultar su cielo rápidamente. La
                     ciudad inicial de ejemplo no se guarda sola.
                   </p>
-                  <a href="#buscar" className="text-link">
+                  <a
+                    href={`${import.meta.env.BASE_URL}#buscar`}
+                    className="text-link"
+                  >
                     Buscar una ciudad{" "}
                     <ArrowRight size={15} aria-hidden="true" />
                   </a>
@@ -2028,12 +2034,9 @@ export default function App() {
           <div className="about-visual">
             <div className="about-image">
               <picture>
-                <source
-                  media="(max-width: 600px)"
-                  srcSet="/images/observatory-station-mobile.webp"
-                />
+                <source media="(max-width: 600px)" srcSet={stationMobile} />
                 <img
-                  src="/images/observatory-station.webp"
+                  src={stationDesktop}
                   alt="Ilustración: observatorio futurista de Urukais en una montaña, sobre un mar de nubes al atardecer"
                   width="1200"
                   height="509"
@@ -2077,11 +2080,17 @@ export default function App() {
               </div>
             </div>
             <div className="about-actions">
-              <a href="#metodologia" className="primary-button">
+              <a
+                href={`${import.meta.env.BASE_URL}#metodologia`}
+                className="primary-button"
+              >
                 Acerca del observatorio{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <a href="#buscar" className="text-link">
+              <a
+                href={`${import.meta.env.BASE_URL}#buscar`}
+                className="text-link"
+              >
                 Explorar otra ciudad <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -2192,15 +2201,18 @@ export default function App() {
                 >
                   repositorio en GitHub
                 </a>{" "}
-                y la <a href="/LICENSE.txt">licencia MIT del código</a>,
-                separada de las condiciones de los datos y de las imágenes.
+                y la{" "}
+                <a href={`${import.meta.env.BASE_URL}LICENSE.txt`}>
+                  licencia MIT del código
+                </a>
+                , separada de las condiciones de los datos y de las imágenes.
               </p>
             </article>
           </div>
         </section>
         <div className="earth-band container" aria-hidden="true">
           <img
-            src="/images/observatory-earth.webp"
+            src={earthImage}
             alt=""
             width="1200"
             height="670"
@@ -2226,13 +2238,17 @@ export default function App() {
             </div>
             <nav className="footer-col" aria-labelledby="footer-explore">
               <h3 id="footer-explore">EXPLORAR</h3>
-              <a href="#inicio">Inicio</a>
-              <a href="#tiempo">El tiempo</a>
-              <a href="#buscar">Buscador</a>
-              <a href="#prevision">Previsión</a>
-              <a href="#comparar">Comparador</a>
-              <a href="#acerca">Acerca del proyecto</a>
-              <a href="#metodologia">Metodología</a>
+              <a href={`${import.meta.env.BASE_URL}#inicio`}>Inicio</a>
+              <a href={`${import.meta.env.BASE_URL}#tiempo`}>El tiempo</a>
+              <a href={`${import.meta.env.BASE_URL}#buscar`}>Buscador</a>
+              <a href={`${import.meta.env.BASE_URL}#prevision`}>Previsión</a>
+              <a href={`${import.meta.env.BASE_URL}#comparar`}>Comparador</a>
+              <a href={`${import.meta.env.BASE_URL}#acerca`}>
+                Acerca del proyecto
+              </a>
+              <a href={`${import.meta.env.BASE_URL}#metodologia`}>
+                Metodología
+              </a>
             </nav>
             <nav className="footer-col" aria-labelledby="footer-resources">
               <h3 id="footer-resources">RECURSOS</h3>
@@ -2258,7 +2274,9 @@ export default function App() {
               >
                 Urukais <ArrowUpRight size={13} aria-hidden="true" />
               </a>
-              <a href="/LICENSE.txt">Licencia MIT del código</a>
+              <a href={`${import.meta.env.BASE_URL}LICENSE.txt`}>
+                Licencia MIT del código
+              </a>
               <a
                 href="https://open-meteo.com/"
                 target="_blank"
@@ -2312,7 +2330,11 @@ export default function App() {
           </div>
         </div>
       </footer>
-      <a className="back-top" href="#inicio" aria-label="Volver al inicio">
+      <a
+        className="back-top"
+        href={`${import.meta.env.BASE_URL}#inicio`}
+        aria-label="Volver al inicio"
+      >
         <ArrowUpRight size={18} aria-hidden="true" />
       </a>
     </div>
