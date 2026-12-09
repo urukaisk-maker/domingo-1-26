@@ -69,7 +69,7 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
 - `src/App.tsx`, `src/styles.css`: interfaz, accesibilidad y diseño adaptable.
 - `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
-- `Dockerfile`, `compose.yaml`, `nginx.conf`: construcción multi-etapa, servidor estático y cabeceras.
+- `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 

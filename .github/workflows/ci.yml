@@ -41,5 +41,5 @@ jobs:
             fi
             sleep 1
           done
-          docker logs urukais-ci
+          docker logs urukais-ci 2>&1 | while IFS= read -r line; do echo "::error::$line"; done
           exit 1
