@@ -10,6 +10,7 @@ import {
   precipitationInterval,
   uvCategory,
   searchPlaces,
+  temperatureRange,
   weatherLabel,
   type WeatherResponse,
 } from "./weather";
@@ -210,5 +211,21 @@ describe("periodos y valores", () => {
     expect(uvCategory(null)).toBe("No disponible");
     expect(uvCategory(7)).toBe("Alto");
     expect(uvCategory(12)).toBe("Extremo");
+  });
+});
+
+describe("barras de temperatura diaria", () => {
+  it("sitúa valores negativos en una escala real sin perder las etiquetas numéricas", () => {
+    expect(temperatureRange(-8, 4, -10, 20)).toEqual({
+      left: 100 / 15,
+      width: 40,
+    });
+    expect(temperatureRange(-10, -10, -10, 20)).toEqual({ left: 0, width: 3 });
+  });
+  it("omite rangos ausentes o contradictorios y no desborda los extremos", () => {
+    expect(temperatureRange(null, 4, -10, 20)).toBeNull();
+    expect(temperatureRange(8, 2, -10, 20)).toBeNull();
+    expect(temperatureRange(5, 5, 5, 5)).toEqual({ left: 48, width: 4 });
+    expect(temperatureRange(20, 20, -10, 20)).toEqual({ left: 97, width: 3 });
   });
 });

@@ -4,7 +4,30 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 
 ![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/observatorio-prueba.webp)
 
-> Captura del rediseño «Observatorio atmosférico» con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
+![Vista móvil del observatorio con datos simulados](docs/observatorio-movil.webp)
+
+![Sección Acerca del observatorio en escritorio, con datos simulados](docs/observatorio-acerca.webp)
+
+> Las tres capturas usan una **respuesta de prueba simulada** (Reus, 9 de diciembre, 21:40). No representan datos meteorológicos reales ni una consulta en vivo.
+
+## Estado de esta versión
+
+- **0.5.0 no está desplegada.** No se ha probado en ningún destino público ni con HTTPS. Publicar el código en GitHub **no** equivale a tener la web alojada.
+- Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe.
+- **No** se han probado dispositivos Android o iPhone reales. El guion para hacerlo está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md).
+- **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
+- La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
+
+## Observatorio atmosférico — 0.5.0
+
+La portada mantiene la prioridad de la información: ciudad, temperatura, cielo y hora válida. En móvil el buscador sigue antes que la imagen y el resumen aparece al inicio del desplazamiento, sin empujar la búsqueda fuera de la pantalla. Los títulos largos y las temperaturas de dos cifras negativas se ajustan sin desbordar.
+
+- **Viento y rachas** son dos lecturas distintas dentro de la misma tarjeta; **probabilidad** (%) y **cantidad** (mm) de precipitación se separan por texto, no por color.
+- Las barras diarias se calculan solo con datos completos: sin un extremo, no se dibuja barra; con mínimas negativas, la escala es real. Las cifras siempre acompañan a la barra.
+- La vista nocturna depende de la hora local de la ciudad y del indicador `is_day`, nunca del reloj del dispositivo.
+- **Tus estaciones** permite consultar una guardada, borrarla individualmente o confirmar el borrado de favoritas, historial o todo junto. Tras borrar se anuncia el resultado y el foco pasa al botón de borrado, que queda desactivado si la lista está vacía.
+- Nueva sección **«Acerca del observatorio»** con autor, libro, fuente de datos, límites, privacidad, diseño, repositorio y licencia.
+- Transiciones más cortas y separadores discretos entre secciones; con `prefers-reduced-motion` se desactivan.
 
 ## Observatorio atmosférico — 0.4.0
 
@@ -40,17 +63,17 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run check          # ESLint, pruebas, TypeScript, build y formato
 npx playwright install chromium
-npm run test:e2e       # respuestas simuladas de la API
+npm run test:e2e       # 23 pruebas con respuestas simuladas y Axe
 npm run build          # salida estática en dist/
 ```
 
-En Garuda, si la descarga de Playwright falla y ya tienes Chromium instalado, puedes intentar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` (puede haber incompatibilidades de versión). El CI ejecuta también un **arranque y respuesta HTTP del contenedor**. Los tests no dependen de la disponibilidad de Open-Meteo.
+En Garuda, si la descarga de Playwright falla y ya tienes Chromium instalado, puedes intentar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` (puede haber incompatibilidades de versión). El CI ejecuta también un **arranque y respuesta HTTP del contenedor**; es la única comprobación de Docker realizada en esta versión. El guion de revisión manual está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md). Los tests no dependen de la disponibilidad de Open-Meteo.
 
 ## Funcionamiento, hora y datos
 
 La búsqueda usa `geocoding-api.open-meteo.com`; el pronóstico usa `api.open-meteo.com`. El navegador hace peticiones directamente a esos dominios. La selección de una ciudad no se infiere de un nombre ambiguo: hay que escoger un resultado. Reus inicial es solo el ejemplo de arranque; no entra en el historial hasta que se elija explícitamente y se complete la consulta. La previsión marca la hora en curso y los cambios de día. Las fechas y las horas de los pronósticos son las **horas locales de la ciudad** que devuelve Open-Meteo, no las del dispositivo. La hora de la última consulta se convierte a la zona horaria devuelta por la API. «Condiciones actuales» y «previsión para esta hora» pueden dar números distintos: son productos diferentes. Las cifras ausentes se muestran como **No disponible**, nunca como cero.
 
-La probabilidad horaria de precipitación es un **porcentaje para la hora anterior a la indicada**; la probabilidad diaria es el máximo de las horas del día y no es la cantidad de lluvia en mm. La precipitación actual en mm se acumula durante `current.interval` segundos, que se indica cuando la API lo devuelve. La presión mostrada es la reducida al nivel del mar. El UV se clasifica en bajo/moderado/alto/muy alto/extremo. El desplegable ofrece ambos datos por separado cuando existen. La señal «desactualizado» aparece si la hora del dato actual tiene más de tres horas de antigüedad respecto al reloj del dispositivo; si ese reloj es incorrecto, la advertencia puede ser inexacta. El botón **Actualizar datos** fuerza una consulta nueva. La caché meteorológica dura **5 minutos, solo en memoria**, diferenciada por coordenadas y unidades; la UI indica cuándo la usa. No se cachea la ubicación GPS exacta. El historial y las favoritas están limitados a cinco ubicaciones cada uno.
+La vista nocturna usa la hora local de la ciudad y el campo `is_day` de Open-Meteo; si tu dispositivo está en otro huso horario, la aplicación no cambia de tema por ello. La probabilidad horaria de precipitación es un **porcentaje para la hora anterior a la indicada**; la probabilidad diaria es el máximo de las horas del día y no es la cantidad de lluvia en mm. La precipitación actual en mm se acumula durante `current.interval` segundos, que se indica cuando la API lo devuelve. La presión mostrada es la reducida al nivel del mar. El UV se clasifica en bajo/moderado/alto/muy alto/extremo. El desplegable ofrece ambos datos por separado cuando existen. La señal «desactualizado» aparece si la hora del dato actual tiene más de tres horas de antigüedad respecto al reloj del dispositivo; si ese reloj es incorrecto, la advertencia puede ser inexacta. El botón **Actualizar datos** fuerza una consulta nueva. La caché meteorológica dura **5 minutos, solo en memoria**, diferenciada por coordenadas y unidades; la UI indica cuándo la usa. No se cachea la ubicación GPS exacta. El historial y las favoritas están limitados a cinco ubicaciones cada uno.
 
 ## Privacidad y seguridad
 
@@ -73,9 +96,10 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
 - `src/App.tsx`, `src/styles.css`, `src/observatory.css`, `src/components/WeatherGlyph.tsx`: interfaz, iconos, accesibilidad y diseño adaptable.
 - `docs/design-system.md`: guía de paleta, espaciado, componentes y movimiento.
+- `docs/pruebas-manuales.md`: guion de revisión en navegador, móvil real, accesibilidad, GPS y red.
 - `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
 - `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.4.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.5.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

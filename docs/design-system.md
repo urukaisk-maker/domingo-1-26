@@ -1,6 +1,6 @@
 # Sistema visual — Observatorio atmosférico
 
-Guía de diseño para **Urukais-El clima 0.4.0**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
+Guía de diseño para **Urukais-El clima 0.5.0**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
 
 ## Paleta y jerarquía
 
@@ -30,7 +30,8 @@ Mantener una distribución aproximada de 70 % oscuros, 20 % texto blanco/gris y 
 - `WeatherGlyph` (`src/components/WeatherGlyph.tsx`) dibuja localmente sol, luna, nubes, lluvia, nieve, tormenta, niebla y viento con SVG de fondo transparente. **Siempre** va acompañado por `weatherLabel`, una etiqueta textual o texto del contexto. Lucide permanece para controles y navegación (ISC).
 - El panel principal cambia su fondo **estáticamente** según el código y `is_day`: cálido, nocturno, nuboso, lluvia, nieve o niebla. La legibilidad se conserva sobre una base oscura; la imagen de portada nunca representa el tiempo real consultado.
 - Previsión horaria: línea, puntos, hora local, descripción, temperatura, probabilidad y separador de fecha; la primera hora tiene rótulo explícito. Desplazamiento horizontal y flechas visibles en móvil, región enfocada para teclado.
-- Previsión diaria: mínimo y máximo numéricos más barra **decorativa** calculada a partir del rango real de los días disponibles. Si falta uno de los extremos, no se dibuja la barra. Las unidades se obtienen de la preferencia, sin consultas adicionales por favorita.
+- Previsión diaria: mínimo y máximo numéricos más barra **decorativa** calculada a partir del rango real de los días disponibles (`temperatureRange` en `src/lib/weather.ts`, con pruebas para negativos, valores iguales y ausencias). Si falta uno de los extremos, o la máxima es menor que la mínima, no se dibuja la barra; nunca se inventa el valor que falta. La cifra siempre acompaña a la barra, de modo que el color no es el único portador de información. Las unidades se obtienen de la preferencia, sin consultas adicionales por favorita.
+- Viento y rachas se muestran juntos pero etiquetados por separado; probabilidad (%) y cantidad (mm) de precipitación nunca comparten cifra ni unidad. La vista nocturna depende de `is_day` y de la hora local de la ciudad.
 - Comparador: dos consolas con mismas unidades y horas válidas; «VS» es solo una división visual. Si los momentos no son simultáneos se muestra advertencia textual.
 - Respuestas de error y ausencia de datos mantienen título, explicación y acción por delante de la imagen decorativa. No hay indicadores «En directo», coordenadas decorativas, valores ficticios ni animaciones continuas.
 
@@ -42,6 +43,7 @@ La aparición de la consola dura 260 ms y nunca bloquea el contenido. El movimie
 
 ## Puntos de control
 
+- La portada en móvil prioriza ciudad, temperatura, cielo y hora válida: el buscador no se empuja bajo la imagen y el resumen arranca al inicio del desplazamiento. Comprobar con nombres de ciudad largos.
 - Probar 320, 390, 800, 1024 y 1440 px, zoom 200 %, navegación con teclado y lector de pantalla. Verificar siempre sin desbordamiento y con búsqueda antes de imagen en móvil.
-- Mantener `npm run check` y `npm run test:e2e` (incluye Axe) antes de integrar; Axe no reemplaza la revisión humana de contraste, zoom y tecnologías de asistencia.
+- Mantener `npm run check` y `npm run test:e2e` (incluye Axe) antes de integrar; Axe no reemplaza la revisión humana de contraste, zoom y tecnologías de asistencia. El guion pendiente está en `docs/pruebas-manuales.md`; no dar por verificados dispositivos reales ni un despliegue público sin ejecutarlo.
 - Al añadir otra sección, reutilizar tokens, botones y tipos de tarjeta; no introducir nuevas tonalidades de naranja/verde ni cifras o marcas técnicas que parezcan mediciones inventadas.

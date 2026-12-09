@@ -58,3 +58,31 @@ test("sin infracciones automáticas con detalles abiertos en móvil", async ({
     .analyze();
   expect(results.violations).toEqual([]);
 });
+
+for (const [code, isDay, expected] of [
+  [0, 0, "theme-night"],
+  [61, 1, "theme-rain"],
+  [45, 1, "theme-fog"],
+  [71, 1, "theme-snow"],
+] as const) {
+  test(`contraste automático con estado meteorológico ${expected}`, async ({
+    page,
+  }) => {
+    await page.route("https://api.open-meteo.com/**", (route) =>
+      route.fulfill({
+        json: {
+          ...response,
+          current: { ...response.current, weather_code: code, is_day: isDay },
+        },
+      }),
+    );
+    await page.goto("/");
+    await expect(page.locator(".weather-grid")).toHaveClass(
+      new RegExp(expected),
+    );
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+}

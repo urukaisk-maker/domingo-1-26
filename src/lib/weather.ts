@@ -327,6 +327,35 @@ export function nextHours(data: WeatherResponse, count = 8) {
     )
     .slice(0, count);
 }
+/** Decorative daily scale; never render a bar for missing or contradictory data. */
+export function temperatureRange(
+  low: number | null | undefined,
+  high: number | null | undefined,
+  minimum: number,
+  maximum: number,
+): { left: number; width: number } | null {
+  if (
+    low == null ||
+    high == null ||
+    ![low, high, minimum, maximum].every(Number.isFinite) ||
+    high < low ||
+    maximum < minimum
+  )
+    return null;
+  if (maximum === minimum) return { left: 48, width: 4 };
+  const left = Math.max(
+    0,
+    Math.min(100, ((low - minimum) / (maximum - minimum)) * 100),
+  );
+  const end = Math.max(
+    left,
+    Math.min(100, ((high - minimum) / (maximum - minimum)) * 100),
+  );
+  if (end === left)
+    return { left: Math.min(97, Math.max(0, left - 1.5)), width: 3 };
+  return { left, width: Math.min(100 - left, Math.max(3, end - left)) };
+}
+
 export function dailyForecast(data: WeatherResponse) {
   const daily = data.daily;
   return (Array.isArray(daily?.time) ? daily.time : []).map((date, index) => ({

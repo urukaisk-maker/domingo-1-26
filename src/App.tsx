@@ -47,6 +47,7 @@ import {
   precipitationInterval,
   uvCategory,
   searchPlaces,
+  temperatureRange,
   weatherLabel,
   type Place,
   type Preferences,
@@ -218,20 +219,29 @@ export default function App() {
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
   const menuToggle = useRef<HTMLButtonElement | null>(null);
+  const savedPanels = useRef<
+    Record<"favorites" | "recent", HTMLDivElement | null>
+  >({
+    favorites: null,
+    recent: null,
+  });
   const weather = result?.data;
   const current = weather?.current;
   const CurrentIcon = iconFor(current?.weather_code, current?.is_day !== 0);
   const hours = weather ? nextHours(weather) : [];
   const days = weather ? dailyForecast(weather) : [];
   const dayTemperatures = days
-    .flatMap((day) => [day.low, day.high])
     .filter(
-      (value): value is number => value != null && Number.isFinite(value),
-    );
+      (day) =>
+        day.low != null &&
+        day.high != null &&
+        Number.isFinite(day.low) &&
+        Number.isFinite(day.high) &&
+        day.high >= day.low,
+    )
+    .flatMap((day) => [day.low!, day.high!]);
   const scaleMin = dayTemperatures.length ? Math.min(...dayTemperatures) : 0;
-  const scaleSpan = dayTemperatures.length
-    ? Math.max(1, Math.max(...dayTemperatures) - scaleMin)
-    : 1;
+  const scaleMax = dayTemperatures.length ? Math.max(...dayTemperatures) : 0;
   const tempUnit = prefs.temperature === "celsius" ? " °C" : " °F";
   const windUnit = prefs.wind === "kmh" ? " km/h" : " mph";
   const stale = weather ? isStale(weather) : false;
@@ -394,6 +404,26 @@ export default function App() {
     },
     [],
   );
+
+  // Mobile virtual keyboards can shrink the visual viewport without changing
+  // layout height. Reposition the search only if results would be obscured.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const revealSearch = () => {
+      const input = searchInput.current;
+      if (!input || document.activeElement !== input) return;
+      if (
+        input.getBoundingClientRect().bottom - viewport.offsetTop >
+        viewport.height - 150
+      )
+        document
+          .getElementById("buscar")
+          ?.scrollIntoView({ block: "start", behavior: "auto" });
+    };
+    viewport.addEventListener("resize", revealSearch);
+    return () => viewport.removeEventListener("resize", revealSearch);
+  }, []);
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -595,6 +625,8 @@ export default function App() {
     setListMessage(
       `Ciudad eliminada de ${kind === "recent" ? "consultas recientes" : "favoritas"}.`,
     );
+    // The removed row's button disappears; keep keyboard users inside the list.
+    savedPanels.current[kind]?.focus();
   }
   function confirmClear() {
     if (!clearTarget) return;
@@ -610,6 +642,7 @@ export default function App() {
           : "Favoritas borradas.",
     );
     setClearTarget(null);
+    savedPanels.current[kind === "recent" ? "recent" : "favorites"]?.focus();
   }
 
   const nav = [
@@ -682,12 +715,12 @@ export default function App() {
               <span className="eyebrow-index">/ 001</span>
             </div>
             <h1 id="hero-title">
-              El clima de tu mundo
-              <span className="hero-accent">, a tu manera.</span>
+              El clima de tu mundo,
+              <span className="hero-accent">a tu manera.</span>
             </h1>
             <p>
-              Explora las condiciones actuales y descubre qué viene después. Una
-              experiencia meteorológica hecha para cada rincón del mundo.
+              Condiciones actuales y previsión clara para cualquier rincón del
+              mundo.
             </p>
             <div className="search-area" id="buscar">
               <label className="search-label" htmlFor="city-search">
@@ -1088,8 +1121,11 @@ export default function App() {
                         {formatValue(current?.wind_speed_10m, windUnit)}
                       </strong>
                       <div className="metric-bottom">
-                        Velocidad a 10 m{" "}
-                        <ArrowUpRight size={16} aria-hidden="true" />
+                        <span>Velocidad a 10 m</span>
+                        <span>
+                          Rachas:{" "}
+                          {formatValue(current?.wind_gusts_10m, windUnit)}
+                        </span>
                       </div>
                     </article>
                     <article className="metric-card metric-wide">
@@ -1440,6 +1476,12 @@ export default function App() {
                   <div className="day-list">
                     {days.map((day) => {
                       const DayIcon = iconFor(day.code);
+                      const range = temperatureRange(
+                        day.low,
+                        day.high,
+                        scaleMin,
+                        scaleMax,
+                      );
                       return (
                         <div className="day-item" key={day.date}>
                           <span className="day-name">
@@ -1465,19 +1507,16 @@ export default function App() {
                             <small>Mín. {formatValue(day.low, tempUnit)}</small>
                             <span>Máx. {formatValue(day.high, tempUnit)}</span>
                           </span>
-                          {day.low != null &&
-                            day.high != null &&
-                            Number.isFinite(day.low) &&
-                            Number.isFinite(day.high) && (
-                              <span className="day-range" aria-hidden="true">
-                                <span
-                                  style={{
-                                    left: `${Math.max(0, ((day.low - scaleMin) / scaleSpan) * 100)}%`,
-                                    width: `${Math.max(3, ((day.high - day.low) / scaleSpan) * 100)}%`,
-                                  }}
-                                />
-                              </span>
-                            )}
+                          {range && (
+                            <span className="day-range" aria-hidden="true">
+                              <span
+                                style={{
+                                  left: `${range.left}%`,
+                                  width: `${range.width}%`,
+                                }}
+                              />
+                            </span>
+                          )}
                         </div>
                       );
                     })}
@@ -1613,7 +1652,7 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">04 / COMPARACIÓN</span>
+              <span className="section-kicker">03 / COMPARACIÓN</span>
               <h2 id="compare-title">
                 Compara <em>horizontes.</em>
               </h2>
@@ -1743,7 +1782,7 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">03 / TUS ESTACIONES</span>
+              <span className="section-kicker">04 / TUS ESTACIONES</span>
               <h2 id="saved-title">
                 Tus <em>estaciones.</em>
               </h2>
@@ -1754,9 +1793,16 @@ export default function App() {
             </div>
           </div>
           <div className="saved-grid">
-            <div className="saved-panel">
-              <h3>
-                <Heart size={17} /> Favoritas
+            <div
+              className="saved-panel"
+              ref={(node) => {
+                savedPanels.current.favorites = node;
+              }}
+              tabIndex={-1}
+              aria-labelledby="saved-favorites-title"
+            >
+              <h3 id="saved-favorites-title">
+                <Heart size={17} aria-hidden="true" /> Favoritas
               </h3>
               {lists.favorites.length ? (
                 <div className="saved-list">
@@ -1800,9 +1846,16 @@ export default function App() {
                 <Trash2 size={15} /> Borrar favoritas
               </button>
             </div>
-            <div className="saved-panel">
-              <h3>
-                <RefreshCw size={17} /> Consultas recientes
+            <div
+              className="saved-panel"
+              ref={(node) => {
+                savedPanels.current.recent = node;
+              }}
+              tabIndex={-1}
+              aria-labelledby="saved-recent-title"
+            >
+              <h3 id="saved-recent-title">
+                <RefreshCw size={17} aria-hidden="true" /> Consultas recientes
               </h3>
               {lists.recent.length ? (
                 <div className="saved-list">
@@ -1933,9 +1986,108 @@ export default function App() {
                 <span>Fuente: Open-Meteo</span>
               </div>
             </div>
+            <a href="#metodologia" className="text-link">
+              Acerca del observatorio{" "}
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
             <a href="#buscar" className="text-link">
               Explorar otra ciudad <ArrowUpRight size={18} aria-hidden="true" />
             </a>
+          </div>
+        </section>
+        <section
+          className="about-details container"
+          id="metodologia"
+          aria-labelledby="method-title"
+        >
+          <div className="section-heading">
+            <div>
+              <span className="section-kicker">ACERCA / EL PROYECTO</span>
+              <h2 id="method-title">
+                Acerca del <em>observatorio.</em>
+              </h2>
+              <p>
+                Una interfaz para explorar previsiones locales, no un servicio
+                de avisos oficiales.
+              </p>
+            </div>
+          </div>
+          <div className="about-details-grid">
+            <article>
+              <h3>El proyecto y su autor</h3>
+              <p>
+                URUKAIS—EL CLIMA es una aplicación meteorológica en español
+                creada por{" "}
+                <a
+                  href="https://urukais.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Manuel Casimiro Carrasco
+                </a>
+                . Explora también su{" "}
+                <a
+                  href="https://libro.urukais.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Libro del Desarrollador Web
+                </a>
+                .
+              </p>
+            </article>
+            <article>
+              <h3>Datos y límites</h3>
+              <p>
+                La búsqueda de ciudades y la previsión consultan Open-Meteo
+                desde el navegador. Los datos son orientativos, pueden cambiar y
+                no reemplazan las alertas oficiales. Los{" "}
+                <a
+                  href="https://open-meteo.com/en/licence"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  datos tienen licencia CC BY 4.0
+                </a>
+                ; consulta también los{" "}
+                <a
+                  href="https://open-meteo.com/en/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  términos de uso
+                </a>{" "}
+                antes de cualquier uso comercial.
+              </p>
+            </article>
+            <article>
+              <h3>Privacidad de la ubicación</h3>
+              <p>
+                La ubicación GPS solo se solicita tras tu confirmación: tu
+                navegador envía esas coordenadas a Open-Meteo para consultar el
+                tiempo cercano. No las guardamos en listas, caché ni enlaces.
+                Las ciudades elegidas y preferencias se guardan únicamente en
+                este navegador; puedes borrarlas desde «Tus estaciones» o los
+                ajustes del navegador. La búsqueda manual funciona sin GPS.
+              </p>
+            </article>
+            <article>
+              <h3>Diseño y código abierto</h3>
+              <p>
+                Las imágenes de este observatorio fueron generadas para el
+                proyecto y optimizadas en WebP; no representan el tiempo real.
+                Los iconos meteorológicos son SVG propios. Consulta el{" "}
+                <a
+                  href="https://github.com/urukaisk-maker/domingo-1-26"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  repositorio en GitHub
+                </a>{" "}
+                y la <a href="/LICENSE.txt">licencia MIT del código</a>,
+                separada de la de los datos y las imágenes.
+              </p>
+            </article>
           </div>
         </section>
         <div className="earth-band container" aria-hidden="true">
@@ -1968,6 +2120,7 @@ export default function App() {
               <a href="#prevision">Previsión</a>
               <a href="#comparar">Comparador</a>
               <a href="#acerca">Acerca del proyecto</a>
+              <a href="#metodologia">Metodología y privacidad</a>
             </div>
             <div className="footer-col">
               <h3>RECURSOS</h3>

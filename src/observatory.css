@@ -149,6 +149,7 @@
   letter-spacing: -4px;
 }
 .hero-accent {
+  display: block;
   color: var(--obs-orange);
 }
 .hero-content > p {
@@ -1010,4 +1011,192 @@
   .result-item:hover {
     background-color: #30423d;
   }
+}
+
+/* 0.5: legibility and predictable reflow take precedence over decoration. */
+.place-line span,
+.hero-observation strong,
+.compare-card .section-kicker,
+.result-item span,
+.day-name,
+.about-details p {
+  overflow-wrap: anywhere;
+}
+.metric-card > strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.metric-card:nth-child(2) .metric-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.metric-card:nth-child(2) .metric-bottom span:last-child {
+  color: #d6e6d7;
+}
+.weather-section,
+.forecast-section,
+.saved-section,
+.about-details {
+  position: relative;
+}
+.weather-section::before,
+.forecast-section::before,
+.saved-section::before,
+.about-details::before {
+  content: "";
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--obs-orange),
+    #617c73 35%,
+    transparent 84%
+  );
+  opacity: 0.55;
+  pointer-events: none;
+}
+.about-details {
+  padding: 34px 0 100px;
+  scroll-margin-top: 30px;
+}
+.about-details::before {
+  top: 0;
+}
+.about-details .section-heading h2 {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.16;
+  letter-spacing: -2px;
+  margin: 14px 0 9px;
+}
+.about-details .section-heading h2 em {
+  font-style: normal;
+  color: var(--obs-orange);
+}
+.about-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.about-details-grid article {
+  background: linear-gradient(145deg, #1b2a30, #101b23);
+  border: 1px solid #526b6b;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: 6px;
+}
+.about-details-grid h3 {
+  margin: 0 0 12px;
+  font:
+    600 19px "Space Grotesk",
+    sans-serif;
+  color: var(--obs-white);
+}
+.about-details-grid p {
+  margin: 0;
+  color: #d2ded8;
+  line-height: 1.75;
+  font-size: 14px;
+  max-width: 70ch;
+}
+.about-details-grid a {
+  color: #ffe0bb;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-details-grid a:hover {
+  color: var(--obs-green);
+}
+.search-area {
+  scroll-margin-top: 18px;
+}
+.search-results {
+  max-height: min(320px, 42dvh);
+}
+@media (max-width: 800px) {
+  .about-details-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-observation {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 600px) {
+  .hero-observation {
+    position: relative;
+    grid-row: 2;
+    grid-column: 1;
+    align-self: end;
+    justify-self: end;
+    right: auto;
+    bottom: auto;
+    width: min(275px, calc(100% - 28px));
+    margin: 0 14px 14px;
+  }
+  .hero-image {
+    grid-row: 2;
+  }
+  .about-details {
+    padding: 34px 0 70px;
+  }
+  .weather-section::before,
+  .forecast-section::before,
+  .saved-section::before {
+    top: 36px;
+  }
+  .metric-card > strong {
+    font-size: clamp(23px, 7vw, 34px);
+  }
+}
+
+/* On small phones the reveal stays short so city data never falls below the fold. */
+@media (max-width: 420px) {
+  .hero h1 {
+    font-size: clamp(34px, 9.4vw, 44px);
+    margin-top: 24px;
+  }
+  .hero-content > p {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .hero-note {
+    font-size: 11px;
+  }
+}
+
+/* Priority order on phones: place, temperature, sky and valid time first;
+   the search keeps its place but leaves room for the reading. */
+@media (max-width: 600px) {
+  .hero-content {
+    padding: 30px 20px 8px;
+  }
+  .hero h1 {
+    margin: 22px 0 16px;
+  }
+  .hero-content > p {
+    font-size: 14px;
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+  .hero-image {
+    height: 232px;
+    margin-top: 0;
+  }
+  .hero-observation {
+    padding: 12px 16px;
+  }
+}
+.saved-panel {
+  scroll-margin-top: 24px;
+}
+.saved-panel:focus {
+  outline: none;
+}
+.saved-panel:focus-visible {
+  outline: 2px solid var(--obs-green);
+  outline-offset: 4px;
 }

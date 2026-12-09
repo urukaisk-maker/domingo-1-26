@@ -472,3 +472,141 @@ test("el menú móvil se cierra con Escape y devuelve el foco", async ({
     page.getByRole("navigation", { name: "Navegación principal" }),
   ).toBeHidden();
 });
+
+test("ciudades largas y temperaturas negativas conservan información en móvil y paisaje", async ({
+  page,
+}) => {
+  const veryLongName =
+    "Villa de los Observatorios Meteorológicos y de la Sierra del Norte";
+  await page.route("https://geocoding-api.open-meteo.com/v1/get**", (route) =>
+    route.fulfill({
+      json: {
+        id: 12345678,
+        name: veryLongName,
+        admin1: "Región del Valle de las Montañas",
+        country: "España",
+        latitude: 42,
+        longitude: 1,
+      },
+    }),
+  );
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        ...response,
+        daily: {
+          ...response.daily,
+          time: ["2026-12-09", "2026-12-10"],
+          temperature_2m_min: [-12, null],
+          temperature_2m_max: [-2, 5],
+          weather_code: [3, 2],
+          precipitation_probability_max: [20, 30],
+        },
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/?city=12345678");
+  await expect(page.locator(".place-line")).toContainText(veryLongName);
+  await expect(page.locator(".hero-observation")).toContainText(veryLongName);
+  await expect(page.locator(".day-range")).toHaveCount(1);
+  await expect(page.locator(".day-list")).toContainText("Mín. -12 °C");
+  await expect(page.locator(".day-list")).toContainText("No disponible");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(844);
+});
+
+test("comparar y borrar favoritas se puede hacer solo con teclado", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.route(
+    "https://geocoding-api.open-meteo.com/v1/search**",
+    (route) =>
+      route.fulfill({
+        json: {
+          results: [
+            {
+              id: 2643743,
+              name: "Londres",
+              country: "Reino Unido",
+              latitude: 51.5,
+              longitude: -0.12,
+            },
+          ],
+        },
+      }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".temperature")).toHaveText("20 °C");
+  await page
+    .getByRole("button", { name: "Guardar ciudad en favoritas" })
+    .focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Borrar favoritas" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sí, borrar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Borrar favoritas" }),
+  ).toBeDisabled();
+  await expect(page.getByText("Favoritas borradas.")).toBeVisible();
+  await page.getByRole("button", { name: /Añadir segunda ciudad/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar una ciudad" }),
+  ).toBeFocused();
+  await page.keyboard.type("Londres");
+  await page.keyboard.press("Enter");
+  const choice = page
+    .getByLabel("Resultados de búsqueda")
+    .getByRole("button", { name: /Londres/ });
+  await expect(choice).toBeVisible();
+  await choice.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".comparison-grid")).toContainText(
+    "Londres, Reino Unido",
+  );
+});
+
+test("la sección de metodología explica autoría, datos, privacidad y licencias", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  const about = page.locator("#metodologia");
+  await expect(about).toContainText("Manuel Casimiro Carrasco");
+  await expect(about).toContainText("Open-Meteo");
+  await expect(about).toContainText("no reemplazan las alertas oficiales");
+  await expect(about).toContainText("No las guardamos en listas");
+  await expect(about).toContainText("licencia MIT");
+  await expect(
+    about.getByRole("link", { name: /Libro del Desarrollador Web/ }),
+  ).toHaveAttribute("href", "https://libro.urukais.com/");
+  await expect(about.getByRole("link", { name: /CC BY 4.0/ })).toHaveAttribute(
+    "href",
+    "https://open-meteo.com/en/licence",
+  );
+  await page.getByRole("link", { name: "Metodología y privacidad" }).click();
+  await expect(about).toBeInViewport();
+  await expect(page.locator(".section-kicker")).toContainText([
+    "01 / OBSERVACIÓN",
+    "03 / COMPARACIÓN",
+    "04 / TUS ESTACIONES",
+  ]);
+});
