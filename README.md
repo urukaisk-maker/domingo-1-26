@@ -26,6 +26,15 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 - **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
 - La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
 
+## Novedades de 0.7.0
+
+- **Tres horas distinguidas y explicadas**: «Hora del dato» (cuándo vale el dato del modelo), «Consultado a las» (cuándo se pidió) y la previsión de esa misma hora. El bloque «Sobre estos datos» las define una por una en vez de darlas por entendidas.
+- **Probabilidad diaria con etiqueta**: la cifra de lluvia de cada día lleva «Prob. máx.» visible y un `aria-label` completo, de modo que un «0 %» no aparece huérfano. El primer día se marca como «Hoy» y la nota explica que el icono resume el código diario de Open-Meteo.
+- **Periodo de precipitación literal**: se sigue leyendo de `current.interval` que devuelve la API («Acumulada en los 15 min anteriores», «1 hora anterior»), nunca fijado en el texto.
+- **Historial y favoritas, sin contradicción**: guardar una ciudad no la añade a consultas recientes y el texto vacío lo dice; **comparar una ciudad sí cuenta como consulta**, pero solo entra al historial cuando su pronóstico llega correctamente. Si la consulta falla, no se guarda nada, y las ubicaciones GPS temporales nunca se registran.
+- **Compartir más claro**: «Preparar enlace» pasa a «Compartir ciudad», que abre una confirmación con «Copiar o compartir enlace» antes de tocar el portapapeles.
+- **Ajustes de caché**: la clave de memoria incluye el formato horario, así que cambiar entre 12 h y 24 h ya no muestra horas con el formato anterior hasta refrescar.
+
 ## Retoques de 0.6.1
 
 - **Comparador equilibrado**: en escritorio la tarjeta con datos y la tarjeta vacía comparten altura (comprobado en la prueba de navegador). La primera lleva borde naranja discreto; la segunda, borde verde discontinuo con la única acción «Añadir segunda ciudad».
@@ -49,7 +58,7 @@ La aplicación es un frontend que consulta Open-Meteo desde el navegador, así q
 
 Antes de publicar, el flujo ejecuta `npm ci`, lint y las pruebas unitarias; si algo falla, no se despliega. `npm run build -- --base=/NOMBRE-DEL-REPOSITORIO/` permite reproducir la compilación de Pages en local.
 
-**Qué no demuestra este despliegue.** Pages aloja la web, pero no sustituye las comprobaciones manuales: no hay pruebas en dispositivos Android/iPhone reales y la geolocalización debe probarse en la URL publicada con el permiso del navegador. El repositorio y la publicación de GitHub (v0.6.1) distribuyen el código; la web es un artefacto aparte que se regenera en cada push.
+**Qué no demuestra este despliegue.** Pages aloja la web, pero no sustituye las comprobaciones manuales: no hay pruebas en dispositivos Android/iPhone reales y la geolocalización debe probarse en la URL publicada con el permiso del navegador. El repositorio y la publicación de GitHub (v0.7.0) distribuyen el código; la web es un artefacto aparte que se regenera en cada push.
 
 ## Observatorio atmosférico — 0.5.1
 
@@ -164,4 +173,4 @@ Las ilustraciones WebP de `src/images/` (Vite las reescribe con hash al compilar
 - `.github/workflows/deploy-pages.yml`: compilación y publicación en GitHub Pages desde `master`.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.6.1**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.7.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

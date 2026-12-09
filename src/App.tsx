@@ -360,6 +360,9 @@ export default function App() {
         if (!controller.signal.aborted) {
           setCompareResult(data);
           setCompareError("");
+          // Comparing a city is consulting it: it enters the history only once
+          // the request succeeds, so a failed comparison records nothing.
+          setLists((old) => rememberPlace(old, comparePlace));
         }
       },
       (error: unknown) => {
@@ -1146,7 +1149,7 @@ export default function App() {
                         </strong>
                       </span>
                       <span>
-                        DATO VÁLIDO A LAS{" "}
+                        HORA DEL DATO{" "}
                         <strong>
                           {formatHour(current?.time, prefs.clock)} ·{" "}
                           {weather.timezone}
@@ -1197,7 +1200,8 @@ export default function App() {
                         {formatAmount(current?.precipitation, " mm")}
                       </strong>
                       <div className="metric-bottom">
-                        Acumulada · {precipitationInterval(current?.interval)}
+                        Acumulada en los{" "}
+                        {precipitationInterval(current?.interval)}
                       </div>
                     </article>
                   </div>
@@ -1215,7 +1219,7 @@ export default function App() {
                   {result?.fromCache
                     ? "Datos en memoria (máximo 5 minutos). "
                     : ""}
-                  Última consulta:{" "}
+                  Consultado a las{" "}
                   {formatQueryTime(
                     result!.fetchedAt,
                     weather.timezone,
@@ -1252,7 +1256,7 @@ export default function App() {
                       setShareLink("");
                     }}
                   >
-                    <Share2 size={16} /> Preparar enlace
+                    <Share2 size={16} /> Compartir ciudad
                   </button>
                   <button type="button" onClick={startCompare}>
                     <Globe2 size={16} /> Comparar con otra
@@ -1270,7 +1274,7 @@ export default function App() {
                         sin tus preferencias ni el pronóstico. Al abrirlo se
                         consultarán datos nuevos y se mostrará la hora local.
                         <button type="button" onClick={() => void shareCity()}>
-                          Compartir o copiar enlace
+                          Copiar o compartir enlace
                         </button>
                       </>
                     ) : (
@@ -1549,14 +1553,27 @@ export default function App() {
                               strokeWidth={1.5}
                               aria-hidden="true"
                             />
-                            <span>{weatherLabel(day.code)}</span>
+                            <span>
+                              {weatherLabel(day.code)}
+                              {day.isToday && (
+                                <small className="day-today">Hoy</small>
+                              )}
+                            </span>
                           </span>
                           <span
                             className="day-rain"
                             aria-label={`Probabilidad máxima de precipitación ${formatValue(day.rain, " %")}`}
                           >
-                            <Droplets size={13} aria-hidden="true" />
-                            {formatValue(day.rain, " %")}
+                            <small
+                              className="day-rain-label"
+                              aria-hidden="true"
+                            >
+                              Prob. máx.
+                            </small>
+                            <span className="day-rain-value">
+                              <Droplets size={13} aria-hidden="true" />
+                              {formatValue(day.rain, " %")}
+                            </span>
                           </span>
                           <span className="day-temps">
                             <small>Mín. {formatValue(day.low, tempUnit)}</small>
@@ -1576,8 +1593,10 @@ export default function App() {
                 )}
               </div>
               <p className="forecast-explainer">
-                Máximas y mínimas corresponden al día local completo; la
-                probabilidad mostrada es la máxima diaria.
+                Máximas y mínimas corresponden al día local completo. La cifra
+                de lluvia es la <strong>probabilidad máxima</strong> de ese día,
+                no la de una hora concreta. El icono resume la condición más
+                significativa del día según el código diario de Open-Meteo.
               </p>
               <div className="forecast-credit">
                 <DataCredit />
@@ -1667,6 +1686,27 @@ export default function App() {
           )}
           <details className="details-panel about-data">
             <summary>Sobre estos datos</summary>
+            <div
+              className="hours-key"
+              role="group"
+              aria-label="Las tres horas de la pantalla"
+            >
+              <p>
+                <strong>Hora del dato.</strong> La hora local a la que
+                corresponde la medición o el cálculo del modelo; es la que
+                aparece en la tarjeta principal.
+              </p>
+              <p>
+                <strong>Consultado a las.</strong> Cuándo hiciste la consulta.
+                Puede ser más tarde que la hora del dato, porque el modelo se
+                actualiza por intervalos.
+              </p>
+              <p>
+                <strong>Previsión para esa hora.</strong> El valor previsto para
+                esa misma hora en la lista horaria; puede no coincidir con las
+                condiciones actuales.
+              </p>
+            </div>
             <p>
               Los datos proceden de{" "}
               <a
@@ -1987,9 +2027,10 @@ export default function App() {
                     <Compass size={26} />
                   </span>
                   <p>
-                    Aún no hay consultas recientes. Las ciudades que consultes
-                    aparecerán aquí; la ciudad de ejemplo no cuenta hasta que la
-                    consultes o la guardes.
+                    Aún no hay consultas recientes. Aquí aparecen las ciudades
+                    que consultas o comparas; guardar una en favoritas no la
+                    añade a esta lista. La ciudad de ejemplo solo entra al
+                    consultarla.
                   </p>
                 </div>
               )}
