@@ -885,3 +885,24 @@ test("la ciudad comparada solo entra al historial si su consulta se completa", a
     ),
   ).toBe(true);
 });
+
+test("el formato de 12 y 24 horas se aplica al instante sin recargar", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  const firstHour = page.locator(".hour-time").first();
+  await expect(firstHour).toHaveText(/^\d{2}:\d{2}$/);
+  await expect(page.locator(".current-bottom")).toContainText("15:00");
+
+  // Cambiar a 12 h reformatea las horas ya cargadas, sin volver a pedirlas.
+  await page.getByLabel("Formato horario").selectOption("12");
+  await expect(firstHour).toHaveText(/a\. m\.|p\. m\./);
+  await expect(page.locator(".current-bottom")).toContainText(/p\. m\./);
+
+  // Y volver a 24 h restaura el formato sin recargar.
+  await page.getByLabel("Formato horario").selectOption("24");
+  await expect(firstHour).toHaveText(/^\d{2}:\d{2}$/);
+});

@@ -183,7 +183,7 @@ export async function getWeatherCached(
   signal?: AbortSignal,
   force = false,
 ) {
-  const key = `${place.latitude},${place.longitude}:${prefs.temperature}:${prefs.wind}:${prefs.clock}`;
+  const key = `${place.latitude},${place.longitude}:${prefs.temperature}:${prefs.wind}`;
   const cached = weatherCache.get(key);
   if (!force && cached && Date.now() - cached.fetchedAt < CACHE_MS)
     return { ...cached, fromCache: true };

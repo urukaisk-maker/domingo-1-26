@@ -33,7 +33,6 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 - **Periodo de precipitación literal**: se sigue leyendo de `current.interval` que devuelve la API («Acumulada en los 15 min anteriores», «1 hora anterior»), nunca fijado en el texto.
 - **Historial y favoritas, sin contradicción**: guardar una ciudad no la añade a consultas recientes y el texto vacío lo dice; **comparar una ciudad sí cuenta como consulta**, pero solo entra al historial cuando su pronóstico llega correctamente. Si la consulta falla, no se guarda nada, y las ubicaciones GPS temporales nunca se registran.
 - **Compartir más claro**: «Preparar enlace» pasa a «Compartir ciudad», que abre una confirmación con «Copiar o compartir enlace» antes de tocar el portapapeles.
-- **Ajustes de caché**: la clave de memoria incluye el formato horario, así que cambiar entre 12 h y 24 h ya no muestra horas con el formato anterior hasta refrescar.
 
 ## Retoques de 0.6.1
 
