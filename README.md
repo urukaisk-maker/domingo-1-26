@@ -1,5 +1,7 @@
 # Urukais-El clima
 
+**Web:** <https://urukais.com/domingo-1-26/> · **Código:** MIT · **Datos:** [Open-Meteo](https://open-meteo.com/) (CC BY 4.0)
+
 Aplicación meteorológica en español, adaptable a móvil y escritorio. Consulta ciudades del mundo, compara dos ubicaciones y muestra condiciones actuales y pronósticos con datos de [Open-Meteo](https://open-meteo.com/). Arranca en Reus (Tarragona) sin pedir ubicación. El **nombre del repositorio de GitHub no cambia**.
 
 ![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/observatorio-prueba.webp)
@@ -16,7 +18,7 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 
 ## Estado de esta versión
 
-- **Web publicada con GitHub Pages** en <https://urukaisk-maker.github.io/domingo-1-26/>, servida por HTTPS por GitHub. Consulta [Publicación en GitHub Pages](#publicación-en-github-pages) para saber qué cubre y qué no.
+- **Web publicada con GitHub Pages** en <https://urukais.com/domingo-1-26/> (la dirección `urukaisk-maker.github.io/domingo-1-26/` redirige allí), servida por HTTPS por GitHub. Consulta [Publicación en GitHub Pages](#publicación-en-github-pages) para saber qué cubre y qué no.
 - El despliegue en Pages **no usa Docker**: publica la compilación estática de Vite. El contenedor Nginx sigue disponible y probado en CI, pero no es el medio de publicación elegido.
 - Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe con contraste en cuatro temas.
 - **Validación manual: no registrada.** No hay sesiones anotadas en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md) ni pruebas en dispositivos Android o iPhone físicos. El despliegue está verificado (carga, datos y rutas), pero eso no equivale a una validación de uso real.
