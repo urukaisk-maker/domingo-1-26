@@ -1,6 +1,8 @@
 # Guion de pruebas manuales — Urukais-El clima 0.5.0
 
-> **Estado:** guion pendiente de ejecución. En esta revisión **no** se han probado dispositivos Android o iPhone físicos, ni un destino público con HTTPS. Las comprobaciones automáticas (Chromium, Axe y pruebas unitarias) están descritas en el [README](../README.md).
+> **Estado:** guion pendiente de ejecución en dispositivos reales. La web **sí** está publicada con HTTPS en <https://urukais.com/domingo-1-26/>, pero en esta revisión **no** se han probado móviles Android o iPhone físicos. Las comprobaciones automáticas (Chromium, Axe y pruebas unitarias) están descritas en el [README](../README.md).
+
+> Las comprobaciones de esta lista que se refieren a la web publicada deben hacerse sobre **la URL de Pages**, no solo en local: es el único entorno donde se aplican la ruta base `/domingo-1-26/` y la política de seguridad insertada en el HTML.
 
 Sirve para una revisión humana antes de integrar en `master` o publicar una versión. Anota fecha, dispositivo, navegador, sistema, resultado y captura. Si algo falla, abre una incidencia con pasos reproducibles, sin incluir coordenadas privadas.
 
@@ -9,7 +11,7 @@ Sirve para una revisión humana antes de integrar en `master` o publicar una ver
 1. `npm ci && npm run dev` en el equipo de desarrollo. Para revisar la compilación final sin contenedor: `npm run build && npm run serve` y abre `http://localhost:8081`.
 2. Abre `http://localhost:4173/` (o el puerto que muestre Vite) en el navegador del escritorio. `localhost` es un origen seguro: el GPS puede probarse ahí.
 3. En el móvil de la misma red, abre `http://IP-DEL-EQUIPO:4173/`. **En HTTP la geolocalización suele estar bloqueada**; es el comportamiento esperado. La búsqueda manual debe seguir funcionando.
-4. Impide que el navegador use caché si repites mediciones de tiempos, o pulsa **Actualizar datos**.
+4. Para la web publicada, abre <https://urukais.com/domingo-1-26/> en un móvil con datos y en el ordenador. Impide que el navegador use caché si repites mediciones de tiempos, o pulsa **Actualizar datos**.
 
 ## 2. Portada y jerarquía (escritorio, tableta y móvil)
 
@@ -80,4 +82,4 @@ Sirve para una revisión humana antes de integrar en `master` o publicar una ver
 
 ## 8. Cierre de la revisión
 
-Registra en la incidencia o PR: versión `0.5.0`, commit revisado, dispositivos y navegadores usados, comprobaciones fallidas y capturas. **No** se debe afirmar que la aplicación está desplegada: una publicación de GitHub distribuye código, no aloja la web.
+Registra en la incidencia o PR: versión `0.6.0`, commit revisado, dispositivos y navegadores usados, comprobaciones fallidas y capturas. La web publicada y la publicación de GitHub son artefactos distintos: la primera se regenera en cada push a `master`; la segunda documenta una versión concreta. Si una comprobación falla en la web publicada pero no en local, sospecha primero de la ruta base (`/domingo-1-26/`) o de la política de seguridad.
