@@ -1,6 +1,6 @@
 # Sistema visual — Observatorio atmosférico
 
-Guía de diseño para **Urukais-El clima 0.5.1**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
+Guía de diseño para **Urukais-El clima 0.6.1**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
 
 ## Paleta y jerarquía
 
@@ -69,3 +69,10 @@ Comprobado en Chromium sirviendo la compilación real bajo subruta: con esa pol�
 ```
 
 Regla para futuras aportaciones: no introducir `'unsafe-inline'` en la CSP para "arreglar" un estilo. Si un componente necesita valores dinámicos, usar variables CSS y una regla en `observatory.css`. La prueba de navegador comprueba que la barra diaria tiene ancho real, de modo que un cambio de política que la rompa falle en CI.
+
+### Ajustes de 0.6.1
+
+- Las dos tarjetas del comparador comparten altura en escritorio y se apilan en móvil; los acentos (naranja continuo / verde discontinuo) acompañan, nunca sustituyen, a las etiquetas «ESTACIÓN PRINCIPAL» y «ESTACIÓN COMPARADA».
+- «Hora del dato» y «Fecha válida» se muestran separadas, con la nota de que no es un reloj en directo.
+- Estados vacíos de «Tus estaciones» con icono de antena o brújula, acción principal «Buscar una ciudad» y contador con texto alternativo para lectores de pantalla.
+- Los botones de borrado usan borde fino y no compiten con «Consultar»; permanecen desactivados cuando la lista está vacía.

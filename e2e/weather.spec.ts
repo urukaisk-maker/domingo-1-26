@@ -683,10 +683,13 @@ test("el comparador usa una sola acción para añadir y cambia a cambiar/quitar"
     compare.locator(".compare-card-secondary .station-label"),
   ).toHaveText(/ESTACIÓN COMPARADA/);
   await expect(compare.locator(".compare-card-secondary")).toContainText(
-    "Hora local",
+    "Hora del dato",
   );
   await expect(compare.locator(".compare-card-secondary")).toContainText(
-    "Dato válido",
+    "Fecha válida",
+  );
+  await expect(compare.locator(".compare-card-secondary")).toContainText(
+    "no un reloj en directo",
   );
   await compare.getByRole("button", { name: "Cambiar ciudad" }).click();
   await expect(
@@ -726,4 +729,60 @@ test("Reus no entra sola en favoritas ni en el historial", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /Quitar de favoritas: Reus/ }),
   ).toBeVisible();
+});
+
+test("comparador equilibrado, contadores accesibles y acciones de borrado discretas", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".compare-slot")).toBeVisible();
+
+  // Misma altura en escritorio entre la tarjeta con datos y la tarjeta vacía.
+  const heights = await page.evaluate(() => {
+    const card = document.querySelector(".compare-card");
+    const slot = document.querySelector(".compare-slot");
+    return {
+      card: card ? Math.round(card.getBoundingClientRect().height) : 0,
+      slot: slot ? Math.round(slot.getBoundingClientRect().height) : 0,
+    };
+  });
+  expect(Math.abs(heights.card - heights.slot)).toBeLessThanOrEqual(2);
+
+  // Contador con etiqueta legible por lector de pantalla.
+  const favorites = page.locator(".saved-panel").first();
+  await expect(favorites.locator(".saved-count")).toHaveText(/0 \/ 5/);
+  await expect(favorites.getByText("0 de 5 favoritas guardadas")).toHaveCount(
+    1,
+  );
+  await expect(favorites.locator(".saved-empty-icon svg")).toHaveCount(1);
+
+  // Listas vacías: nada que borrar, y las acciones quedan desactivadas.
+  await expect(
+    page.getByRole("button", { name: "Borrar favoritas" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Borrar historial" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: /Borrar todas las ciudades/ }),
+  ).toBeDisabled();
+
+  // En móvil se apilan sin reducir el texto de las cifras.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".comparison-grid")).toHaveCSS(
+    "grid-template-columns",
+    /.+/,
+  );
+  const tempSize = await page
+    .locator(".compare-current strong")
+    .first()
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(tempSize).toBeGreaterThanOrEqual(32);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });

@@ -1999,3 +1999,127 @@
     transition: none;
   }
 }
+
+/* ===== 0.6.1 — equilibrio de tarjetas, estados vacíos y respiración ===== */
+
+/* Comparador: misma altura y acentos distintos sin competir con la lectura. */
+.comparison-grid {
+  align-items: stretch;
+}
+.comparison-grid.is-single .compare-card,
+.comparison-grid.is-single .compare-slot {
+  min-height: 420px;
+}
+.compare-card-primary {
+  border: 1px solid #a46239;
+}
+.compare-card-primary::before {
+  background: linear-gradient(
+    90deg,
+    var(--obs-orange),
+    #ff914d1a 78%,
+    transparent
+  );
+}
+.compare-slot {
+  border-width: 1.5px;
+  border-style: dashed;
+  border-color: #a9d9a0b3;
+  border-radius: 6px;
+}
+.compare-note {
+  margin: 0;
+  color: #a4b8b0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.compare-times dt {
+  color: #b6c9c2;
+}
+.compare-times dd {
+  font-size: 18px;
+}
+
+/* Estaciones: icono de estación en el vacío, contador con etiqueta legible
+   y acciones destructivas más discretas que «Consultar». */
+.saved-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid #4f6a61;
+  color: #b9d8c8;
+  background: #16232a;
+}
+.saved-empty svg {
+  color: inherit;
+}
+.saved-empty a.station-consult {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.saved-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid #445c56;
+  border-radius: 999px;
+  font: 600 10px var(--obs-mono);
+  letter-spacing: 1px;
+  color: #cfe0d9;
+}
+.clear-saved {
+  border-color: #465d58;
+  color: #c7d6d0;
+  background: transparent;
+  font-weight: 500;
+}
+.clear-saved:hover:not(:disabled) {
+  border-color: var(--obs-orange);
+  color: #fff;
+}
+.clear-saved:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.clear-all {
+  border-style: dashed;
+}
+
+/* Más aire entre bloques, sin añadir efectos. */
+.saved-section {
+  padding-bottom: 26px;
+}
+.compare-section {
+  margin-bottom: 18px;
+}
+.about-details {
+  padding-bottom: 72px;
+}
+
+@media (max-width: 800px) {
+  .comparison-grid.is-single .compare-card,
+  .comparison-grid.is-single .compare-slot {
+    min-height: 0;
+  }
+  .compare-current strong {
+    font-size: clamp(36px, 11vw, 46px);
+  }
+  .compare-note {
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 600px) {
+  .saved-count {
+    font-size: 10px;
+  }
+  .saved-empty a.station-consult {
+    width: 100%;
+    justify-content: center;
+  }
+}
