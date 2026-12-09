@@ -56,6 +56,18 @@ sudo docker compose up --build -d
 
 Abre **http://localhost:8080**. Detén la aplicación con `sudo docker compose down`. Si 8080 está ocupado, cambia el lado izquierdo de `"8080:8080"` en `compose.yaml` (por ejemplo, `"8081:8080"`). El contenedor construye la app con Node 24 y la sirve como usuario sin privilegios con Nginx en el puerto interno 8080. Usar el grupo `docker` en lugar de `sudo` da permisos equivalentes a root: valora ese riesgo antes de configurarlo.
 
+### Sin Docker: probar la compilación de producción en local
+
+Si no tienes Docker (o quieres revisar el resultado final sin contenedor), puedes servir la compilación estática con un servidor incluido que replica las cabeceras de seguridad de Nginx:
+
+```bash
+npm ci
+npm run build
+npm run serve          # http://localhost:8081
+```
+
+No sustituye a la prueba del contenedor: sirve para revisar la interfaz compilada. Bindea en `0.0.0.0`, así que en un equipo de confianza puedes abrir `http://IP-LOCAL:8081` desde el móvil; recuerda que **en HTTP la geolocalización puede estar bloqueada** y que la búsqueda manual debe seguir funcionando. Este servidor es solo para desarrollo: no incluye TLS, ni compresión, ni caché persistente, y no debe usarse como publicación.
+
 ## Desarrollo y pruebas
 
 ```bash
@@ -99,6 +111,7 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `docs/pruebas-manuales.md`: guion de revisión en navegador, móvil real, accesibilidad, GPS y red.
 - `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
 - `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
+- `scripts/serve-local.mjs`: servidor estático opcional (`npm run serve`) con las mismas cabeceras, solo para revisar la compilación en local.
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
