@@ -1707,9 +1707,9 @@ export default function App() {
                 Dos ciudades, <em>dos horizontes.</em>
               </h2>
               <p>
-                Condiciones actuales del modelo. Cada tarjeta muestra su hora
-                local y el momento válido del dato; no se comparan pronósticos
-                de periodos distintos.
+                Condiciones actuales del modelo. Cada tarjeta indica la hora del
+                dato y su fecha válida; no se comparan pronósticos de periodos
+                distintos.
               </p>
             </div>
           </div>
