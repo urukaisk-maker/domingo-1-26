@@ -1,0 +1,49 @@
+# Sistema visual — Observatorio atmosférico
+
+Guía de diseño para **Urukais-El clima 0.5.0**. La información meteorológica, la ciudad y la hora válida tienen prioridad sobre cualquier efecto o imagen. Los colores están centralizados en `src/observatory.css`; el aspecto base y las adaptaciones heredadas están en `src/styles.css`.
+
+## Paleta y jerarquía
+
+| Token          | Valor     | Uso                                |
+| -------------- | --------- | ---------------------------------- |
+| `--obs-void`   | `#080d12` | Fondo negro espacial               |
+| `--obs-navy`   | `#0d151c` | Capas oscuras                      |
+| `--obs-panel`  | `#151d23` | Consolas y tarjetas                |
+| `--obs-line`   | `#40515a` | Separaciones                       |
+| `--obs-orange` | `#ff914d` | Temperatura y acciones principales |
+| `--obs-green`  | `#bcf39b` | Navegación, indicadores y foco     |
+| `--obs-white`  | `#f4f6f2` | Contenido principal                |
+| `--obs-muted`  | `#bfcbc8` | Descripciones                      |
+
+Mantener una distribución aproximada de 70 % oscuros, 20 % texto blanco/gris y 10 % acentos. Usar texto además de color para estados (ej.: «Hora en curso», «Favorita», «No disponible»). No poner grillas fuertes detrás de cifras o párrafos. La imagen de portada es decorativa; el resumen superpuesto se alimenta de la respuesta real de la API.
+
+## Tipografía, espaciado y controles
+
+- DM Sans para texto y botones; Space Grotesk para títulos y temperatura; `ui-monospace` del sistema para etiquetas, horas y números técnicos. Las fuentes se sirven localmente; no se añaden pesos nuevos.
+- Contenido limitado a 1320 px; ancho reducido con márgenes de 36/20/14 px según el espacio disponible. Separación habitual 8/16/24/32/64 px; los controles táctiles principales miden al menos 44 px de alto.
+- Acción principal naranja con texto muy oscuro; secundarios oscuros con borde visible; acciones delicadas muestran texto y confirmación. Foco visible verde de 2 px, navegación por teclado y enlaces reales, sin estados expresados solo en color.
+- Paneles de fondo grafito/azul negro, borde fino y esquinas de 5–8 px. Evitar sombras o brillos que borren los límites entre paneles.
+- Campo de búsqueda oscuro con icono verde, resultado con nombre, región y país, foco visible, estado de espera y botón naranja. «Modificar búsqueda» conserva el texto para corregirla.
+
+## Elementos meteorológicos
+
+- `WeatherGlyph` (`src/components/WeatherGlyph.tsx`) dibuja localmente sol, luna, nubes, lluvia, nieve, tormenta, niebla y viento con SVG de fondo transparente. **Siempre** va acompañado por `weatherLabel`, una etiqueta textual o texto del contexto. Lucide permanece para controles y navegación (ISC).
+- El panel principal cambia su fondo **estáticamente** según el código y `is_day`: cálido, nocturno, nuboso, lluvia, nieve o niebla. La legibilidad se conserva sobre una base oscura; la imagen de portada nunca representa el tiempo real consultado.
+- Previsión horaria: línea, puntos, hora local, descripción, temperatura, probabilidad y separador de fecha; la primera hora tiene rótulo explícito. Desplazamiento horizontal y flechas visibles en móvil, región enfocada para teclado.
+- Previsión diaria: mínimo y máximo numéricos más barra **decorativa** calculada a partir del rango real de los días disponibles (`temperatureRange` en `src/lib/weather.ts`, con pruebas para negativos, valores iguales y ausencias). Si falta uno de los extremos, o la máxima es menor que la mínima, no se dibuja la barra; nunca se inventa el valor que falta. La cifra siempre acompaña a la barra, de modo que el color no es el único portador de información. Las unidades se obtienen de la preferencia, sin consultas adicionales por favorita.
+- Viento y rachas se muestran juntos pero etiquetados por separado; probabilidad (%) y cantidad (mm) de precipitación nunca comparten cifra ni unidad. La vista nocturna depende de `is_day` y de la hora local de la ciudad.
+- Comparador: dos consolas con mismas unidades y horas válidas; «VS» es solo una división visual. Si los momentos no son simultáneos se muestra advertencia textual.
+- Respuestas de error y ausencia de datos mantienen título, explicación y acción por delante de la imagen decorativa. No hay indicadores «En directo», coordenadas decorativas, valores ficticios ni animaciones continuas.
+
+## Imágenes y movimiento
+
+Las seis variantes nuevas de `public/images/observatory-*.webp` derivan de cuatro imágenes generadas específicamente para esta propuesta (portada, montaña, órbita y error). Están optimizadas con ImageMagick; tamaños aproximados de 8–100 KiB, sin recursos externos ni texto incrustado. La portada es fondo decorativo; la imagen de «Acerca de» tiene alt descriptivo y dimensiones; la Tierra y el error son decorativos. Las imágenes de fondo **no** son una captura del clima real ni se deben interpretar como datos. Antes de redistribuir imágenes fuera de este proyecto, revisar condiciones de las herramientas que las generaron; la MIT del código no se presenta como licencia de ilustraciones.
+
+La aparición de la consola dura 260 ms y nunca bloquea el contenido. El movimiento se anula con `prefers-reduced-motion: reduce`; no hay parpadeos, loops de fondo ni destellos. Para dispositivos de bajo rendimiento se usan fondos estáticos y WebP pequeños.
+
+## Puntos de control
+
+- La portada en móvil prioriza ciudad, temperatura, cielo y hora válida: el buscador no se empuja bajo la imagen y el resumen arranca al inicio del desplazamiento. Comprobar con nombres de ciudad largos.
+- Probar 320, 390, 800, 1024 y 1440 px, zoom 200 %, navegación con teclado y lector de pantalla. Verificar siempre sin desbordamiento y con búsqueda antes de imagen en móvil.
+- Mantener `npm run check` y `npm run test:e2e` (incluye Axe) antes de integrar; Axe no reemplaza la revisión humana de contraste, zoom y tecnologías de asistencia. El guion pendiente está en `docs/pruebas-manuales.md`; no dar por verificados dispositivos reales ni un despliegue público sin ejecutarlo.
+- Al añadir otra sección, reutilizar tokens, botones y tipos de tarjeta; no introducir nuevas tonalidades de naranja/verde ni cifras o marcas técnicas que parezcan mediciones inventadas.

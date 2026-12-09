@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dailyForecast,
+  formatAmount,
   formatDay,
   formatValue,
   getWeather,
   initialPlace,
   nextHours,
+  precipitationInterval,
+  uvCategory,
   searchPlaces,
+  temperatureRange,
   weatherLabel,
   type WeatherResponse,
 } from "./weather";
@@ -98,18 +102,130 @@ describe("Open-Meteo", () => {
 describe("presentación de datos", () => {
   it("solo muestra horas desde la hora local actual y respeta los índices de valores", () => {
     expect(nextHours(sample)).toEqual([
-      { time: "2026-12-09T15:00", temperature: 12, code: 2, rain: 20 },
-      { time: "2026-12-09T16:00", temperature: null, code: null, rain: null },
+      {
+        time: "2026-12-09T15:00",
+        temperature: 12,
+        code: 2,
+        rain: 20,
+        amount: undefined,
+        uv: undefined,
+        visibility: undefined,
+      },
+      {
+        time: "2026-12-09T16:00",
+        temperature: null,
+        code: null,
+        rain: null,
+        amount: undefined,
+        uv: undefined,
+        visibility: undefined,
+      },
     ]);
     expect(nextHours({ timezone: "UTC", utc_offset_seconds: 0 })).toEqual([]);
+    expect(
+      nextHours({ ...sample, hourly: { time: "bad" as unknown as string[] } }),
+    ).toEqual([]);
+    expect(
+      dailyForecast({
+        ...sample,
+        daily: { time: "bad" as unknown as string[] },
+      }),
+    ).toEqual([]);
   });
 
   it("no inventa valores faltantes y agrupa códigos meteorológicos", () => {
-    expect(formatValue(null, "°")).toBe("—");
+    expect(formatValue(null, "°")).toBe("No disponible");
+    expect(formatAmount(0.2, " mm")).toBe("0,2 mm");
     expect(formatValue(0, "%")).toBe("0%");
     expect(weatherLabel(95)).toBe("Tormenta");
-    expect(weatherLabel(undefined)).toBe("Sin datos");
+    expect(weatherLabel(undefined)).toBe("No disponible");
     expect(dailyForecast(sample)[0].high).toBe(16);
     expect(formatDay("2026-12-09", "long")).toBe("miércoles");
+  });
+});
+
+describe("fechas, unidades y caché", () => {
+  it("da fechas inequívocas y respeta la zona horaria de la ciudad, no la del dispositivo", async () => {
+    const { formatDate, formatHour, formatQueryTime, isStale } =
+      await import("./weather");
+    expect(formatDate("2026-12-09")).toBe("9 dic");
+    expect(formatDate("2026-12-10")).toBe("10 dic");
+    expect(formatDay("2026-12-10", "long")).toBe("jueves");
+    expect(formatHour("2026-12-10T00:05", "12")).toBe("12:05 a. m.");
+    expect(formatHour("2026-12-10T15:05", "24")).toBe("15:05");
+    expect(
+      formatQueryTime(Date.UTC(2026, 11, 9, 23), "America/Bogota", "24"),
+    ).toBe("18:00");
+    expect(isStale(sample, Date.UTC(2026, 11, 9, 15))).toBe(false);
+    expect(isStale(sample, Date.UTC(2026, 11, 9, 18))).toBe(true);
+  });
+
+  it("consulta unidades elegidas y no reutiliza otra unidad en la caché", async () => {
+    const { clearWeatherCache, defaultPreferences, getWeatherCached } =
+      await import("./weather");
+    clearWeatherCache();
+    const mock = vi
+      .fn()
+      .mockImplementation(async () => new Response(JSON.stringify(sample)));
+    vi.stubGlobal("fetch", mock);
+    expect(
+      (await getWeatherCached(initialPlace, defaultPreferences)).fromCache,
+    ).toBe(false);
+    expect(
+      (await getWeatherCached(initialPlace, defaultPreferences)).fromCache,
+    ).toBe(true);
+    const fahrenheit = {
+      ...defaultPreferences,
+      temperature: "fahrenheit" as const,
+      wind: "mph" as const,
+    };
+    await getWeatherCached(initialPlace, fahrenheit);
+    expect(mock).toHaveBeenCalledTimes(2);
+    const url = new URL(mock.mock.calls[1][0]);
+    expect(url.searchParams.get("temperature_unit")).toBe("fahrenheit");
+    expect(url.searchParams.get("wind_speed_unit")).toBe("mph");
+    await getWeatherCached(initialPlace, fahrenheit, undefined, true);
+    expect(mock).toHaveBeenCalledTimes(3);
+  });
+
+  it("resuelve identificadores compartibles, pero rechaza IDs no válidos", async () => {
+    const { getPlaceById } = await import("./weather");
+    const mock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(initialPlace)));
+    vi.stubGlobal("fetch", mock);
+    expect((await getPlaceById(3111933)).name).toBe("Reus");
+    expect(new URL(mock.mock.calls[0][0]).searchParams.get("id")).toBe(
+      "3111933",
+    );
+    await expect(getPlaceById(-1)).rejects.toThrow("no válido");
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("periodos y valores", () => {
+  it("muestra el intervalo real de acumulación y clasifica UV sin inventar ausentes", () => {
+    expect(precipitationInterval(900)).toBe("15 min anteriores");
+    expect(precipitationInterval(3600)).toBe("1 h anteriores");
+    expect(precipitationInterval(undefined)).toBe("intervalo no indicado");
+    expect(uvCategory(null)).toBe("No disponible");
+    expect(uvCategory(7)).toBe("Alto");
+    expect(uvCategory(12)).toBe("Extremo");
+  });
+});
+
+describe("barras de temperatura diaria", () => {
+  it("sitúa valores negativos en una escala real sin perder las etiquetas numéricas", () => {
+    expect(temperatureRange(-8, 4, -10, 20)).toEqual({
+      left: 100 / 15,
+      width: 40,
+    });
+    expect(temperatureRange(-10, -10, -10, 20)).toEqual({ left: 0, width: 3 });
+  });
+  it("omite rangos ausentes o contradictorios y no desborda los extremos", () => {
+    expect(temperatureRange(null, 4, -10, 20)).toBeNull();
+    expect(temperatureRange(8, 2, -10, 20)).toBeNull();
+    expect(temperatureRange(5, 5, 5, 5)).toEqual({ left: 48, width: 4 });
+    expect(temperatureRange(20, 20, -10, 20)).toEqual({ left: 97, width: 3 });
   });
 });
