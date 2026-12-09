@@ -16,11 +16,30 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 
 ## Estado de esta versión
 
-- **0.5.1 no está desplegada.** No se ha probado en ningún destino público ni con HTTPS. Publicar el código en GitHub **no** equivale a tener la web alojada.
+- **Web publicada con GitHub Pages** en <https://urukaisk-maker.github.io/domingo-1-26/>, servida por HTTPS por GitHub. Consulta [Publicación en GitHub Pages](#publicación-en-github-pages) para saber qué cubre y qué no.
+- El despliegue en Pages **no usa Docker**: publica la compilación estática de Vite. El contenedor Nginx sigue disponible y probado en CI, pero no es el medio de publicación elegido.
 - Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe con contraste en cuatro temas.
 - **No** se han probado dispositivos Android o iPhone reales. El guion para hacerlo está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md).
 - **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
 - La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
+
+## Publicación en GitHub Pages
+
+La aplicación es un frontend que consulta Open-Meteo desde el navegador, así que se publica como sitio estático: **no requiere servidor propio ni Docker**.
+
+| Pieza           | Detalle                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL             | <https://urukaisk-maker.github.io/domingo-1-26/>                                                                                               |
+| Flujo           | `.github/workflows/deploy-pages.yml` en cada push a `master` o manualmente                                                                     |
+| Origen de Pages | **GitHub Actions** (Settings → Pages)                                                                                                          |
+| Ruta base       | `/domingo-1-26/`, tomada del nombre del repositorio en el flujo. Debe coincidir **exactamente**, incluidas mayúsculas                          |
+| HTTPS           | Lo aporta GitHub; por eso el navegador puede pedir la ubicación GPS                                                                            |
+| Cabeceras       | Pages no permite cabeceras propias: la CSP se inserta como `<meta http-equiv>` al compilar, y `nginx.conf` la mantiene como cabecera en Docker |
+| Rutas           | Aplicación de una sola página: la ciudad viaja en `?city=ID`. `public/404.html` da una salida clara si se abre una ruta inexistente            |
+
+Antes de publicar, el flujo ejecuta `npm ci`, lint y las pruebas unitarias; si algo falla, no se despliega. `npm run build -- --base=/NOMBRE-DEL-REPOSITORIO/` permite reproducir la compilación de Pages en local.
+
+**Qué no demuestra este despliegue.** Pages aloja la web, pero no sustituye las comprobaciones manuales: no hay pruebas en dispositivos Android/iPhone reales y la geolocalización debe probarse en la URL publicada con el permiso del navegador. El repositorio y la publicación de GitHub (v0.6.0) distribuyen el código; la web es un artefacto aparte que se regenera en cada push.
 
 ## Observatorio atmosférico — 0.5.1
 
@@ -117,10 +136,11 @@ Los datos meteorológicos y de geocodificación proceden de [Open-Meteo](https:/
 
 Los pronósticos son orientativos, cambian con los modelos y **no sustituyen avisos oficiales de emergencia**. Consulta el servicio meteorológico oficial de tu país para alertas; aquí no se enlaza a uno específico porque la cobertura es global. Algunas variables no están disponibles para todos los lugares. La aplicación no ofrece sincronización entre dispositivos. Las herramientas de generación de las ilustraciones deben revisarse antes de redistribuirlas fuera de este proyecto.
 
-Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos meteorológicos son SVG propios; los iconos generales provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). El **código** tiene [licencia MIT](LICENSE), copyright © 2026 Manuel Casimiro Carrasco. Los **datos** de Open-Meteo están bajo CC BY 4.0; esta atribución no licencia el código ni las ilustraciones. Autor: [Manuel Casimiro Carrasco](https://urukais.com/); su [Libro del Desarrollador Web](https://libro.urukais.com/) está enlazado en la aplicación.
+Las ilustraciones WebP de `src/images/` (Vite las reescribe con hash al compilar) fueron generadas para este proyecto. Los iconos meteorológicos son SVG propios; los iconos generales provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). El **código** tiene [licencia MIT](LICENSE), copyright © 2026 Manuel Casimiro Carrasco. Los **datos** de Open-Meteo están bajo CC BY 4.0; esta atribución no licencia el código ni las ilustraciones. Autor: [Manuel Casimiro Carrasco](https://urukais.com/); su [Libro del Desarrollador Web](https://libro.urukais.com/) está enlazado en la aplicación.
 
 ## Estructura y contribuciones
 
+- `src/images/`, `public/favicon.svg`, `public/LICENSE.txt`, `public/404.html`: recursos estáticos.
 - `src/lib/weather.ts`: API, formatos de fecha/hora, caché temporal y tipos.
 - `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
 - `src/App.tsx`, `src/styles.css`, `src/observatory.css`, `src/components/WeatherGlyph.tsx`: interfaz, iconos, accesibilidad y diseño adaptable.
@@ -130,6 +150,7 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
 - `scripts/serve-local.mjs`: servidor estático opcional (`npm run serve`) con las mismas cabeceras, solo para revisar la compilación en local.
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
+- `.github/workflows/deploy-pages.yml`: compilación y publicación en GitHub Pages desde `master`.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.5.1**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.6.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

@@ -40,7 +40,7 @@ Mantener una distribución aproximada de 70 % oscuros, 20 % texto blanco/gris y 
 
 ## Imágenes y movimiento
 
-Las seis variantes nuevas de `public/images/observatory-*.webp` derivan de cuatro imágenes generadas específicamente para esta propuesta (portada, montaña, órbita y error). Están optimizadas con ImageMagick; tamaños aproximados de 8–100 KiB, sin recursos externos ni texto incrustado. La portada es fondo decorativo; la imagen de «Acerca de» tiene alt descriptivo y dimensiones; la Tierra y el error son decorativos. Las imágenes de fondo **no** son una captura del clima real ni se deben interpretar como datos. Antes de redistribuir imágenes fuera de este proyecto, revisar condiciones de las herramientas que las generaron; la MIT del código no se presenta como licencia de ilustraciones.
+Las seis variantes nuevas de `src/images/observatory-*.webp` derivan de cuatro imágenes generadas específicamente para esta propuesta (portada, montaña, órbita y error). Están optimizadas con ImageMagick; tamaños aproximados de 8–100 KiB, sin recursos externos ni texto incrustado. La portada es fondo decorativo; la imagen de «Acerca de» tiene alt descriptivo y dimensiones; la Tierra y el error son decorativos. Las imágenes de fondo **no** son una captura del clima real ni se deben interpretar como datos. Antes de redistribuir imágenes fuera de este proyecto, revisar condiciones de las herramientas que las generaron; la MIT del código no se presenta como licencia de ilustraciones.
 
 La aparición de la consola dura 260 ms y nunca bloquea el contenido. El movimiento se anula con `prefers-reduced-motion: reduce`; no hay parpadeos, loops de fondo ni destellos. Para dispositivos de bajo rendimiento se usan fondos estáticos y WebP pequeños.
 
