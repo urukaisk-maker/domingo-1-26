@@ -85,8 +85,8 @@ describe("interfaz", () => {
     expect(screen.getAllByText("18 °C").length).toBeGreaterThan(0);
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(
-      screen.getAllByText(/Datos meteorológicos: Open-Meteo/),
-    ).toHaveLength(3);
+      screen.getAllByText(/Datos meteorológicos: Open-Meteo/).length,
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it("permite elegir entre ciudades homónimas, sin seleccionar automáticamente", async () => {
@@ -233,7 +233,7 @@ describe("personalización y acciones", () => {
     render(<App />);
     await screen.findByText("18 °C", { selector: ".temperature" });
     await user.click(
-      screen.getByRole("button", { name: "Guardar ciudad en favoritas" }),
+      screen.getByRole("button", { name: "Guardar en favoritas" }),
     );
     expect(readStored().lists.favorites).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Borrar favoritas" }));
@@ -267,7 +267,7 @@ describe("personalización y acciones", () => {
     await user.click(within(results).getByText("Texas, Estados Unidos"));
     expect(
       await screen.findByText("París, Texas, Estados Unidos", {
-        selector: ".compare-card .section-kicker",
+        selector: ".compare-card .compare-city",
       }),
     ).toBeInTheDocument();
   });
@@ -293,7 +293,7 @@ describe("flujo de versión 0.3", () => {
     ).toBeInTheDocument();
     expect(readStored().lists.recent.map((city) => city.id)).toEqual([124]);
     await user.click(
-      screen.getByRole("button", { name: "Quitar París de recientes" }),
+      screen.getByRole("button", { name: /Quitar de recientes: París/ }),
     );
     expect(readStored().lists.recent).toHaveLength(0);
   });

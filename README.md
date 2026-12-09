@@ -6,17 +6,34 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 
 ![Vista móvil del observatorio con datos simulados](docs/observatorio-movil.webp)
 
+![Comparador con dos ciudades, con datos simulados](docs/observatorio-comparador.webp)
+
+![Panel Tus estaciones con una favorita y el historial vacío, con datos simulados](docs/observatorio-estaciones.webp)
+
 ![Sección Acerca del observatorio en escritorio, con datos simulados](docs/observatorio-acerca.webp)
 
-> Las tres capturas usan una **respuesta de prueba simulada** (Reus, 9 de diciembre, 21:40). No representan datos meteorológicos reales ni una consulta en vivo.
+> Las cinco capturas usan una **respuesta de prueba simulada** (Reus, 9 de diciembre, 21:40). No representan datos meteorológicos reales ni una consulta en vivo.
 
 ## Estado de esta versión
 
-- **0.5.0 no está desplegada.** No se ha probado en ningún destino público ni con HTTPS. Publicar el código en GitHub **no** equivale a tener la web alojada.
-- Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe.
+- **0.5.1 no está desplegada.** No se ha probado en ningún destino público ni con HTTPS. Publicar el código en GitHub **no** equivale a tener la web alojada.
+- Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe con contraste en cuatro temas.
 - **No** se han probado dispositivos Android o iPhone reales. El guion para hacerlo está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md).
 - **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
 - La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
+
+## Observatorio atmosférico — 0.5.1
+
+Revisión de contenido y rediseño de las secciones de cierre, sin cambiar el funcionamiento de las consultas.
+
+- **Comparador con una sola acción.** Antes de elegir la segunda ciudad hay una tarjeta vacía con borde discontinuo y un único botón «Añadir segunda ciudad»; el duplicado «Añadir ciudad» ha desaparecido. Con dos ciudades, las acciones son «Cambiar ciudad» y «Quitar ciudad». Cada tarjeta lleva «ESTACIÓN PRINCIPAL» (naranja) o «ESTACIÓN COMPARADA» (verde), ciudad, temperatura, cielo, sensación, **hora local** y **dato válido** con fecha.
+- **«Tus estaciones» como centro personal.** Favoritas en tarjetas con etiqueta «ESTACIÓN GUARDADA», botón naranja «Consultar» y acción visible «Quitar de favoritas»; historial en filas compactas separadas. Los botones de borrado quedan al final de cada lista, con la confirmación intacta. El historial vacío desactiva «Borrar historial».
+- **Reus ya no se presenta como favorita.** Es solo la ciudad de arranque: no entra en favoritas ni en el historial hasta que la guardas o la consultas explícitamente; las listas vacías lo explican.
+- **Privacidad coherente.** El pie ya no dice «no se comparten» a secas: «se envía a Open-Meteo para consultar el tiempo cercano; la aplicación no la guarda en listas, caché ni enlaces compartidos».
+- **Preferencias y borrado, sin ambigüedad.** «Tus estaciones» borra **ciudades**; las unidades y el formato horario se restablecen con «Restablecer unidades y horario» en el panel de personalización. Ambos textos lo dicen así.
+- **Imagen del observatorio.** Mantiene texto alternativo descriptivo, etiqueta «OBSERVATORIO / URUKAIS 001» separada de la imagen y un pie visible con una línea naranja→verde que aclara que es una ilustración, no el tiempo real.
+- **Pie renovado.** Franja de cierre «EL MUNDO CAMBIA. / MANTENTE UN PASO ADELANTE.», columnas Explorar, Recursos e Información, y dos líneas de créditos que separan licencia del código (MIT), datos (CC BY 4.0) e ilustraciones.
+- **Acerca del observatorio** en cuatro paneles numerados (01 proyecto, 02 datos y límites, 03 privacidad, 04 diseño y código) con títulos blancos, numeración naranja y línea verde fina.
 
 ## Observatorio atmosférico — 0.5.0
 
@@ -75,7 +92,7 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run check          # ESLint, pruebas, TypeScript, build y formato
 npx playwright install chromium
-npm run test:e2e       # 23 pruebas con respuestas simuladas y Axe
+npm run test:e2e       # 25 pruebas con respuestas simuladas y Axe
 npm run build          # salida estática en dist/
 ```
 
@@ -115,4 +132,4 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.5.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.5.1**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

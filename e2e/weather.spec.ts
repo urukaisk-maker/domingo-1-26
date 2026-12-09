@@ -136,18 +136,16 @@ test("personaliza unidades, guarda la ciudad y comparte solo su ID", async ({
     .getByRole("combobox", { name: "Unidad de temperatura" })
     .selectOption("fahrenheit");
   await expect(page.locator(".temperature")).toHaveText("20 °F");
-  await page
-    .getByRole("button", { name: "Guardar ciudad en favoritas" })
-    .click();
+  await page.getByRole("button", { name: "Guardar en favoritas" }).click();
   await expect(
-    page.getByRole("button", { name: "Quitar ciudad de favoritas" }),
+    page.getByRole("button", { name: "En favoritas" }),
   ).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("combobox", { name: "Unidad de temperatura" }),
   ).toHaveValue("fahrenheit");
   await expect(
-    page.getByRole("button", { name: "Quitar ciudad de favoritas" }),
+    page.getByRole("button", { name: "En favoritas" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Preparar enlace" }).click();
   await page.getByRole("button", { name: "Compartir o copiar enlace" }).click();
@@ -181,7 +179,10 @@ test("compara ciudades y mantiene separados el dato actual y la previsión", asy
   await page.goto("/");
   await expect(page.locator(".temperature")).toHaveText("20 °C");
   await expect(page.locator(".hour-item").first()).toContainText("11 °C");
-  await page.getByRole("button", { name: /Añadir segunda ciudad/ }).click();
+  await page
+    .locator("#comparar")
+    .getByRole("button", { name: /Añadir segunda ciudad/ })
+    .click();
   await page
     .getByRole("searchbox", { name: "Buscar una ciudad" })
     .fill("Londres");
@@ -214,7 +215,7 @@ test("pide ubicación únicamente tras explicarla y no comparte GPS", async ({
     "Zona cercana a tu ubicación",
   );
   await expect(
-    page.getByRole("button", { name: "Guardar ciudad en favoritas" }),
+    page.getByRole("button", { name: "Guardar en favoritas" }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Preparar enlace" }).click();
   await expect(
@@ -313,21 +314,25 @@ test("confirma borrado, ofrece restablecer unidades y muestra hora en curso en m
   await expect(
     page.getByRole("combobox", { name: "Formato horario" }),
   ).toHaveValue("24");
-  await page
-    .getByRole("button", { name: "Guardar ciudad en favoritas" })
-    .click();
+  await page.getByRole("button", { name: "Guardar en favoritas" }).click();
   await page.getByRole("button", { name: "Borrar favoritas" }).click();
   await expect(
-    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+    page.getByRole("button", {
+      name: "Quitar de favoritas: Reus, Cataluña, España",
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Cancelar" }).click();
   await expect(
-    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+    page.getByRole("button", {
+      name: "Quitar de favoritas: Reus, Cataluña, España",
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Borrar favoritas" }).click();
   await page.getByRole("button", { name: "Sí, borrar" }).click();
   await expect(
-    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+    page.getByRole("button", {
+      name: "Quitar de favoritas: Reus, Cataluña, España",
+    }),
   ).toHaveCount(0);
 });
 
@@ -546,25 +551,35 @@ test("comparar y borrar favoritas se puede hacer solo con teclado", async ({
   );
   await page.goto("/");
   await expect(page.locator(".temperature")).toHaveText("20 °C");
-  await page
-    .getByRole("button", { name: "Guardar ciudad en favoritas" })
-    .focus();
+  await page.getByRole("button", { name: "Guardar en favoritas" }).focus();
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Borrar favoritas" }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+    page.getByRole("button", {
+      name: "Quitar de favoritas: Reus, Cataluña, España",
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Sí, borrar" }).focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+    page.getByRole("button", {
+      name: "Quitar de favoritas: Reus, Cataluña, España",
+    }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Borrar favoritas" }),
   ).toBeDisabled();
   await expect(page.getByText("Favoritas borradas.")).toBeVisible();
-  await page.getByRole("button", { name: /Añadir segunda ciudad/ }).focus();
+  await expect(
+    page
+      .locator("#comparar")
+      .getByRole("button", { name: /Añadir segunda ciudad/ }),
+  ).toBeVisible();
+  await page
+    .locator("#comparar")
+    .getByRole("button", { name: /Añadir segunda ciudad/ })
+    .focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("searchbox", { name: "Buscar una ciudad" }),
@@ -593,7 +608,7 @@ test("la sección de metodología explica autoría, datos, privacidad y licencia
   await expect(about).toContainText("Manuel Casimiro Carrasco");
   await expect(about).toContainText("Open-Meteo");
   await expect(about).toContainText("no reemplazan las alertas oficiales");
-  await expect(about).toContainText("No las guardamos en listas");
+  await expect(about).toContainText("no la guarda en listas");
   await expect(about).toContainText("licencia MIT");
   await expect(
     about.getByRole("link", { name: /Libro del Desarrollador Web/ }),
@@ -602,11 +617,106 @@ test("la sección de metodología explica autoría, datos, privacidad y licencia
     "href",
     "https://open-meteo.com/en/licence",
   );
-  await page.getByRole("link", { name: "Metodología y privacidad" }).click();
+  await page.getByRole("link", { name: "Metodología" }).click();
   await expect(about).toBeInViewport();
   await expect(page.locator(".section-kicker")).toContainText([
     "01 / OBSERVACIÓN",
     "03 / COMPARACIÓN",
     "04 / TUS ESTACIONES",
   ]);
+});
+
+test("el comparador usa una sola acción para añadir y cambia a cambiar/quitar", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          {
+            id: 2643743,
+            name: "Londres",
+            admin1: "Inglaterra",
+            country: "Reino Unido",
+            latitude: 51.5,
+            longitude: -0.12,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  const compare = page.locator("#comparar");
+  await expect(
+    compare.getByRole("button", { name: /Añadir segunda ciudad/ }),
+  ).toHaveCount(1);
+  await expect(
+    compare.getByRole("button", { name: "Añadir ciudad" }),
+  ).toHaveCount(0);
+  await expect(compare.locator(".compare-slot")).toContainText(
+    "Añade otra ciudad",
+  );
+  await compare.getByRole("button", { name: /Añadir segunda ciudad/ }).click();
+  await page
+    .getByRole("searchbox", { name: "Buscar una ciudad" })
+    .fill("Londres");
+  await page.waitForTimeout(700);
+  await page
+    .getByLabel("Resultados de búsqueda")
+    .getByRole("button", { name: /Londres/ })
+    .click();
+  await expect(compare.locator(".compare-card")).toHaveCount(2);
+  await expect(
+    compare.locator(".compare-card-primary .station-label"),
+  ).toHaveText(/ESTACIÓN PRINCIPAL/);
+  await expect(
+    compare.locator(".compare-card-secondary .station-label"),
+  ).toHaveText(/ESTACIÓN COMPARADA/);
+  await expect(compare.locator(".compare-card-secondary")).toContainText(
+    "Hora local",
+  );
+  await expect(compare.locator(".compare-card-secondary")).toContainText(
+    "Dato válido",
+  );
+  await compare.getByRole("button", { name: "Cambiar ciudad" }).click();
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar una ciudad" }),
+  ).toBeFocused();
+  await compare.getByRole("button", { name: "Quitar ciudad" }).click();
+  await expect(compare.locator(".compare-card")).toHaveCount(1);
+  await expect(
+    compare.getByRole("button", { name: /Añadir segunda ciudad/ }),
+  ).toBeVisible();
+});
+
+test("Reus no entra sola en favoritas ni en el historial", async ({ page }) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".place-line")).toContainText("Reus");
+  await expect(page.locator(".saved-section .station-card")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Borrar favoritas" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Borrar historial" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: /Borrar todas las ciudades/ }),
+  ).toBeDisabled();
+  await expect(page.locator(".saved-section")).toContainText(
+    "ciudad inicial de ejemplo no se guarda sola",
+  );
+  await page.getByRole("button", { name: "Guardar en favoritas" }).click();
+  await expect(page.locator(".saved-section .station-card")).toHaveCount(1);
+  await expect(page.locator(".saved-section .station-card")).toContainText(
+    "ESTACIÓN GUARDADA",
+  );
+  await expect(
+    page.getByRole("button", { name: /Quitar de favoritas: Reus/ }),
+  ).toBeVisible();
 });
