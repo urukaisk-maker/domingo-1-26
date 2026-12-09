@@ -51,14 +51,18 @@ import {
   getPlaceById,
   getWeatherCached,
   initialPlace,
+  defaultPreferences,
   isStale,
   nextHours,
+  precipitationInterval,
+  uvCategory,
   searchPlaces,
   weatherLabel,
   type Place,
   type Preferences,
   type WeatherResponse,
 } from "./lib/weather";
+import { version } from "../package.json";
 import {
   readStored,
   rememberPlace,
@@ -144,7 +148,8 @@ function CityCard({
             <strong>{formatValue(current?.temperature_2m, tempUnit)}</strong>
           </div>
           <p>
-            {weatherLabel(current?.weather_code)} ·{" "}
+            {weatherLabel(current?.weather_code)} · Válido:{" "}
+            {current?.time?.slice(0, 10) ?? "fecha no disponible"} ·{" "}
             {formatHour(current?.time, prefs.clock)} ({result.data.timezone})
           </p>
           <div className="compare-stats">
@@ -153,9 +158,9 @@ function CityCard({
               <strong>{formatValue(current?.wind_speed_10m, windUnit)}</strong>
             </span>
             <span>
-              Prob. precipitación (esta hora){" "}
+              Humedad actual{" "}
               <strong>
-                {formatValue(nextHours(result.data, 1)[0]?.rain, " %")}
+                {formatValue(current?.relative_humidity_2m, " %")}
               </strong>
             </span>
           </div>
@@ -170,6 +175,9 @@ function CityCard({
 
 export default function App() {
   const [place, setPlace] = useState<Place>(initialPlace);
+  const [linkPending, setLinkPending] = useState(() =>
+    new URLSearchParams(window.location.search).has("city"),
+  );
   const [result, setResult] = useState<WeatherResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [weatherError, setWeatherError] = useState("");
@@ -179,6 +187,7 @@ export default function App() {
     null,
   );
   const [compareError, setCompareError] = useState("");
+  const [compareRefresh, setCompareRefresh] = useState(0);
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<Place[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -196,7 +205,15 @@ export default function App() {
   const [storageError, setStorageError] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const [shareLink, setShareLink] = useState("");
+  const [shareConfirm, setShareConfirm] = useState(false);
+  const [listMessage, setListMessage] = useState("");
+  const [clearTarget, setClearTarget] = useState<
+    "favorites" | "recent" | "all" | null
+  >(null);
   const lastRefresh = useRef(0);
+  const lastCompareRefresh = useRef(0);
+  const explicitlySelected = useRef<number | null>(null);
+  const linkController = useRef<AbortController | null>(null);
   const searchController = useRef<AbortController | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
@@ -218,6 +235,7 @@ export default function App() {
   const isFavorite = lists.favorites.some((item) => item.id === place.id);
 
   useEffect(() => {
+    if (linkPending) return;
     const controller = new AbortController();
     const force = refresh !== lastRefresh.current;
     lastRefresh.current = refresh;
@@ -226,12 +244,20 @@ export default function App() {
         if (!controller.signal.aborted) {
           setResult(data);
           setWeatherError("");
+          // Reus is the default example, not a user search. Record it only
+          // after an explicit selection; other cities enter after a successful fetch.
+          if (
+            typeof place.id === "number" &&
+            (place.id !== initialPlace.id ||
+              explicitlySelected.current === place.id)
+          )
+            setLists((old) => rememberPlace(old, place));
+          explicitlySelected.current = null;
           setLoading(false);
         }
       },
       (error: unknown) => {
         if (!controller.signal.aborted) {
-          setResult(null);
           setWeatherError(
             error instanceof Error
               ? error.message
@@ -242,12 +268,14 @@ export default function App() {
       },
     );
     return () => controller.abort();
-  }, [place, prefs, refresh]);
+  }, [place, prefs, refresh, linkPending]);
 
   useEffect(() => {
     if (!comparePlace) return;
     const controller = new AbortController();
-    getWeatherCached(comparePlace, prefs, controller.signal).then(
+    const force = compareRefresh !== lastCompareRefresh.current;
+    lastCompareRefresh.current = compareRefresh;
+    getWeatherCached(comparePlace, prefs, controller.signal, force).then(
       (data) => {
         if (!controller.signal.aborted) {
           setCompareResult(data);
@@ -262,7 +290,7 @@ export default function App() {
       },
     );
     return () => controller.abort();
-  }, [comparePlace, prefs]);
+  }, [comparePlace, prefs, compareRefresh]);
 
   useEffect(() => {
     if (!writeStored(lists, prefs)) {
@@ -271,25 +299,44 @@ export default function App() {
   }, [lists, prefs]);
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("city");
-    if (!id) return;
+    if (!id) {
+      if (new URLSearchParams(window.location.search).has("city")) {
+        queueMicrotask(() => setLinkPending(false));
+        queueMicrotask(() =>
+          setSearchError(
+            "El enlace de ciudad está vacío. Busca una ciudad manualmente.",
+          ),
+        );
+      }
+      return;
+    }
     if (!/^\d{1,12}$/.test(id)) {
-      queueMicrotask(() => setSearchError("El enlace de ciudad no es válido."));
+      queueMicrotask(() => setLinkPending(false));
+      queueMicrotask(() =>
+        setSearchError(
+          "El enlace de ciudad no es válido. Busca una ciudad manualmente.",
+        ),
+      );
       return;
     }
     const controller = new AbortController();
+    linkController.current = controller;
     getPlaceById(Number(id), controller.signal).then(
       (city) => {
         if (!controller.signal.aborted) {
           setPlace(city);
+          setLinkPending(false);
           setResult(null);
           setLoading(true);
         }
       },
       () => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          setLinkPending(false);
           setSearchError(
             "No pudimos abrir esa ciudad. Puedes buscarla manualmente.",
           );
+        }
       },
     );
     return () => controller.abort();
@@ -375,11 +422,18 @@ export default function App() {
       setCompareResult(null);
       setCompareError("");
     } else {
+      if (comparePlace?.id === selected.id) {
+        setComparePlace(null);
+        setCompareResult(null);
+      }
+      explicitlySelected.current =
+        typeof selected.id === "number" ? selected.id : null;
+      linkController.current?.abort();
+      setLinkPending(false);
       setPlace(selected);
       setResult(null);
       setWeatherError("");
       setLoading(true);
-      setLists((old) => rememberPlace(old, selected));
       window.history.replaceState({}, "", window.location.pathname);
     }
     setQuery("");
@@ -387,6 +441,7 @@ export default function App() {
     setSearchError("");
     setShareMessage("");
     setShareLink("");
+    setShareConfirm(false);
     setSearchMode("primary");
     setLocationError("");
     const section = document.getElementById(
@@ -401,6 +456,12 @@ export default function App() {
   }
 
   function startCompare() {
+    if (typeof place.id !== "number") {
+      setLocationError(
+        "No se comparan coordenadas GPS temporales. Busca una ciudad primero.",
+      );
+      return;
+    }
     setSearchMode("compare");
     setMatches(null);
     setQuery("");
@@ -424,11 +485,14 @@ export default function App() {
         setLocating(false);
         setSearchMode("primary");
         const selected: Place = {
-          id: `gps:${coords.latitude},${coords.longitude}`,
+          id: "gps",
           name: "Zona cercana a tu ubicación",
           latitude: coords.latitude,
           longitude: coords.longitude,
         };
+        explicitlySelected.current = null;
+        linkController.current?.abort();
+        setLinkPending(false);
         setPlace(selected);
         setResult(null);
         setLoading(true);
@@ -449,7 +513,6 @@ export default function App() {
   }
 
   function retryWeather() {
-    setResult(null);
     setWeatherError("");
     setLoading(true);
     setRefresh((n) => n + 1);
@@ -462,6 +525,11 @@ export default function App() {
   }
   function toggleFavorite() {
     if (typeof place.id !== "number") return;
+    setListMessage(
+      isFavorite
+        ? "Ciudad eliminada de favoritas."
+        : "Ciudad guardada en favoritas.",
+    );
     setLists((old) => ({
       ...old,
       favorites: isFavorite
@@ -471,6 +539,7 @@ export default function App() {
   }
 
   async function shareCity() {
+    setShareConfirm(false);
     if (typeof place.id !== "number") {
       setShareMessage(
         "No se comparten enlaces de ubicaciones GPS exactas. Busca una ciudad primero.",
@@ -506,6 +575,31 @@ export default function App() {
         "No pudimos compartirlo. Copia el enlace que aparece a continuación.",
       );
     }
+  }
+
+  function removeCity(kind: "favorites" | "recent", id: Place["id"]) {
+    setLists((old) => ({
+      ...old,
+      [kind]: old[kind].filter((city) => city.id !== id),
+    }));
+    setListMessage(
+      `Ciudad eliminada de ${kind === "recent" ? "consultas recientes" : "favoritas"}.`,
+    );
+  }
+  function confirmClear() {
+    if (!clearTarget) return;
+    const kind = clearTarget;
+    setLists((old) =>
+      kind === "all" ? { favorites: [], recent: [] } : { ...old, [kind]: [] },
+    );
+    setListMessage(
+      kind === "all"
+        ? "Todas las ciudades guardadas se han borrado."
+        : kind === "recent"
+          ? "Historial borrado."
+          : "Favoritas borradas.",
+    );
+    setClearTarget(null);
   }
 
   const nav = [
@@ -648,12 +742,21 @@ export default function App() {
               {searchError && (
                 <div className="inline-alert" role="alert">
                   {searchError}{" "}
-                  <button
-                    type="button"
-                    onClick={() => void performSearch(query)}
-                  >
-                    Reintentar
-                  </button>
+                  {query.trim().length >= 2 ? (
+                    <button
+                      type="button"
+                      onClick={() => void performSearch(query)}
+                    >
+                      Reintentar
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => searchInput.current?.focus()}
+                    >
+                      Ir al buscador
+                    </button>
+                  )}
                 </div>
               )}
               {matches && (
@@ -721,7 +824,9 @@ export default function App() {
             <MapPin size={18} aria-hidden="true" />
             <span>
               Usaremos tu ubicación para consultar el tiempo cercano. Enviaremos
-              las coordenadas a Open-Meteo, sin guardarlas aquí. ¿Continuar?
+              las coordenadas a Open-Meteo desde tu navegador. No se guardan en
+              listas, caché ni enlaces, y no se envían a la búsqueda geográfica.
+              ¿Continuar?
             </span>
             <button type="button" onClick={useLocation}>
               Continuar y pedir permiso
@@ -823,7 +928,7 @@ export default function App() {
                 <div className="metric-card metric-wide skeleton" />
               </div>
             </div>
-          ) : weatherError ? (
+          ) : weatherError && !weather ? (
             <div className="state-panel error-panel" role="alert">
               <CloudLightning size={38} aria-hidden="true" />
               <h3>No hemos podido actualizar el tiempo</h3>
@@ -857,7 +962,10 @@ export default function App() {
                     </div>
                     <div className="place-line">
                       <MapPin size={18} aria-hidden="true" />
-                      <span>{placeName(place)}</span>
+                      <span>
+                        {placeName(place)}
+                        {typeof place.id !== "number" ? " · GPS temporal" : ""}
+                      </span>
                     </div>
                     <div className="weather-main">
                       <div>
@@ -941,6 +1049,15 @@ export default function App() {
                     </article>
                   </div>
                 </div>
+                {weatherError && (
+                  <p className="data-notice" role="alert">
+                    No se pudo actualizar: {weatherError}. Se muestran los
+                    últimos datos disponibles.{" "}
+                    <button type="button" onClick={retryWeather}>
+                      Reintentar
+                    </button>
+                  </p>
+                )}
                 <div className="data-status" role="status">
                   {result?.fromCache
                     ? "Datos en memoria (máximo 5 minutos). "
@@ -979,13 +1096,46 @@ export default function App() {
                     />{" "}
                     {isFavorite ? "Guardada" : "Guardar ciudad"}
                   </button>
-                  <button type="button" onClick={() => void shareCity()}>
-                    <Share2 size={16} /> Compartir ciudad
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShareConfirm(true);
+                      setShareMessage("");
+                      setShareLink("");
+                    }}
+                  >
+                    <Share2 size={16} /> Preparar enlace
                   </button>
                   <button type="button" onClick={startCompare}>
                     <Globe2 size={16} /> Comparar con otra
                   </button>
                 </div>
+                {shareConfirm && (
+                  <div
+                    className="share-result"
+                    role="group"
+                    aria-label="Confirmar enlace"
+                  >
+                    {typeof place.id === "number" ? (
+                      <>
+                        Compartirás «{placeName(place)}» mediante su ID público,
+                        sin tus preferencias ni el pronóstico. Al abrirlo se
+                        consultarán datos nuevos y se mostrará la hora local.
+                        <button type="button" onClick={() => void shareCity()}>
+                          Compartir o copiar enlace
+                        </button>
+                      </>
+                    ) : (
+                      "Esta vista es una ubicación GPS temporal: no se comparten coordenadas exactas. Busca una ciudad para compartirla."
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShareConfirm(false)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                )}
                 {shareMessage && (
                   <div className="share-result" role="status">
                     {shareMessage}
@@ -1069,9 +1219,19 @@ export default function App() {
               </select>
             </label>
           </div>
+          <button
+            type="button"
+            className="clear-saved"
+            onClick={() => changePrefs(defaultPreferences)}
+            disabled={
+              JSON.stringify(prefs) === JSON.stringify(defaultPreferences)
+            }
+          >
+            Restablecer unidades y horario
+          </button>
           <p className="controls-note">
             Estas preferencias se guardan solo en este navegador. Puedes
-            borrarlas desde los ajustes del navegador.
+            restablecerlas aquí o borrarlas desde los ajustes del navegador.
           </p>
         </section>
 
@@ -1155,10 +1315,24 @@ export default function App() {
                       role="region"
                       aria-label="Previsión por horas, desplázate horizontalmente para ver más"
                     >
-                      {hours.map((hour) => {
+                      {hours.map((hour, index) => {
                         const HourIcon = iconFor(hour.code);
                         return (
-                          <div className="hour-item" key={hour.time}>
+                          <div
+                            className={`hour-item${index === 0 ? " hour-current" : ""}`}
+                            key={hour.time}
+                          >
+                            {index === 0 && (
+                              <span className="hour-badge">Hora en curso</span>
+                            )}
+                            {index > 0 &&
+                              hour.time.slice(0, 10) !==
+                                hours[index - 1].time.slice(0, 10) && (
+                                <span className="hour-badge">
+                                  {formatDay(hour.time.slice(0, 10), "long")}{" "}
+                                  {formatDate(hour.time.slice(0, 10))}
+                                </span>
+                              )}
                             <span className="hour-time">
                               {formatHour(hour.time, prefs.clock)}
                             </span>
@@ -1184,7 +1358,9 @@ export default function App() {
                     <p className="forecast-explainer">
                       Previsión para cada hora, no la medición de «condiciones
                       actuales». Gota: probabilidad de precipitación (no
-                      cantidad).
+                      cantidad); se refiere a la hora anterior a la indicada. La
+                      probabilidad diaria es el máximo de las horas del día, no
+                      la de una sola hora.
                     </p>
                   </>
                 ) : (
@@ -1236,6 +1412,10 @@ export default function App() {
                   <p className="no-data">Previsión diaria no disponible.</p>
                 )}
               </div>
+              <p className="forecast-explainer">
+                Máximas y mínimas corresponden al día local completo; la
+                probabilidad mostrada es la máxima diaria.
+              </p>
               <div className="forecast-credit">
                 <DataCredit />
               </div>
@@ -1252,11 +1432,16 @@ export default function App() {
               <summary>Ver más detalles meteorológicos</summary>
               <div className="details-grid">
                 <div>
-                  <span>Probabilidad de precipitación · esta hora</span>
+                  <span>
+                    Probabilidad de precipitación · primera hora mostrada
+                  </span>
                   <strong>{formatValue(hours[0]?.rain, " %")}</strong>
                 </div>
                 <div>
-                  <span>Precipitación actual · intervalo anterior</span>
+                  <span>
+                    Precipitación actual ·{" "}
+                    {precipitationInterval(current?.interval)}
+                  </span>
                   <strong>{formatAmount(current?.precipitation, " mm")}</strong>
                 </div>
                 <div>
@@ -1266,34 +1451,48 @@ export default function App() {
                   </strong>
                 </div>
                 <div>
-                  <span>Amanecer · hoy</span>
+                  <span>
+                    Amanecer ·{" "}
+                    {days[0] ? formatDate(days[0].date) : "día no disponible"}{" "}
+                    (hora local)
+                  </span>
                   <strong>{formatHour(days[0]?.sunrise, prefs.clock)}</strong>
                 </div>
                 <div>
-                  <span>Atardecer · hoy</span>
+                  <span>
+                    Atardecer ·{" "}
+                    {days[0] ? formatDate(days[0].date) : "día no disponible"}{" "}
+                    (hora local)
+                  </span>
                   <strong>{formatHour(days[0]?.sunset, prefs.clock)}</strong>
                 </div>
                 <div>
-                  <span>Máxima / mínima · hoy</span>
+                  <span>
+                    Máxima / mínima ·{" "}
+                    {days[0] ? formatDate(days[0].date) : "día no disponible"}{" "}
+                    (día local)
+                  </span>
                   <strong>
                     {formatValue(days[0]?.high, tempUnit)} /{" "}
                     {formatValue(days[0]?.low, tempUnit)}
                   </strong>
                 </div>
                 <div>
-                  <span>Índice UV · previsión esta hora</span>
-                  <strong>{formatValue(hours[0]?.uv, "")}</strong>
-                </div>
-                <div>
-                  <span>Visibilidad · previsión esta hora</span>
+                  <span>Índice UV · primera hora mostrada</span>
                   <strong>
-                    {hours[0]?.visibility == null
-                      ? "No disponible"
-                      : formatValue(hours[0].visibility / 1000, " km")}
+                    {formatValue(hours[0]?.uv, "")} · {uvCategory(hours[0]?.uv)}
                   </strong>
                 </div>
                 <div>
-                  <span>Presión atmosférica · actual</span>
+                  <span>Visibilidad · primera hora mostrada</span>
+                  <strong>
+                    {hours[0]?.visibility == null
+                      ? "No disponible"
+                      : formatAmount(hours[0].visibility / 1000, " km")}
+                  </strong>
+                </div>
+                <div>
+                  <span>Presión al nivel del mar · actual</span>
                   <strong>{formatValue(current?.pressure_msl, " hPa")}</strong>
                 </div>
                 <div>
@@ -1320,11 +1519,14 @@ export default function App() {
               </strong>
               . «Condiciones actuales» y «previsión para esta hora» son
               productos distintos y pueden diferir. La probabilidad de
-              precipitación indica la posibilidad de que precipite durante el
-              periodo; no expresa los milímetros de lluvia. Los pronósticos
-              cambian al actualizarse los modelos. Para avisos de peligro
-              consulta el servicio meteorológico oficial de tu país; esta
-              aplicación no ofrece alertas oficiales.
+              precipitación horaria indica la posibilidad de lluvia durante la
+              hora anterior a la indicada; la diaria es la probabilidad máxima
+              de las horas del día, no una media. La precipitación actual es un
+              acumulado del intervalo indicado por la API (si está disponible),
+              no una probabilidad. La presión está reducida al nivel del mar.
+              Los pronósticos cambian al actualizarse los modelos. Para avisos
+              de peligro consulta el servicio meteorológico oficial de tu país;
+              esta aplicación no ofrece alertas oficiales.
             </p>
             <DataCredit />
           </details>
@@ -1344,8 +1546,9 @@ export default function App() {
                 Compara <em>horizontes.</em>
               </h2>
               <p>
-                Condiciones actuales equivalentes; cada ciudad muestra su hora
-                local.
+                Condiciones actuales del modelo; cada ciudad muestra su hora
+                local y el momento válido. No se comparan pronósticos de
+                periodos distintos.
               </p>
             </div>
             <button
@@ -1361,9 +1564,29 @@ export default function App() {
           </div>
           {comparePlace && (
             <>
+              {result &&
+                compareResult &&
+                (() => {
+                  const a =
+                    Date.parse(`${result.data.current?.time}Z`) -
+                    result.data.utc_offset_seconds * 1000;
+                  const b =
+                    Date.parse(`${compareResult.data.current?.time}Z`) -
+                    compareResult.data.utc_offset_seconds * 1000;
+                  return (
+                    (!Number.isFinite(a) ||
+                      !Number.isFinite(b) ||
+                      Math.abs(a - b) > 60 * 60 * 1000) && (
+                      <p className="data-notice" role="status">
+                        Los datos no son simultáneos; compara las horas válidas
+                        de cada ciudad antes de interpretarlos.
+                      </p>
+                    )
+                  );
+                })()}
               <div className="comparison-grid">
                 <CityCard place={place} result={result} prefs={prefs} />
-                {compareError ? (
+                {compareError && !compareResult ? (
                   <div className="compare-card" role="alert">
                     No hemos podido consultar {comparePlace.name}:{" "}
                     {compareError}
@@ -1371,7 +1594,7 @@ export default function App() {
                       className="text-link"
                       type="button"
                       onClick={() => {
-                        setComparePlace({ ...comparePlace });
+                        setCompareRefresh((n) => n + 1);
                         setCompareError("");
                       }}
                     >
@@ -1386,6 +1609,31 @@ export default function App() {
                   />
                 )}
               </div>
+              {compareError && compareResult && (
+                <p className="data-notice" role="alert">
+                  No se pudo actualizar {comparePlace.name}: {compareError}.
+                  Conservamos su último dato válido.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompareRefresh((n) => n + 1);
+                      setCompareError("");
+                    }}
+                  >
+                    Reintentar
+                  </button>
+                </p>
+              )}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  document.getElementById("buscar")?.scrollIntoView();
+                  searchInput.current?.focus();
+                }}
+              >
+                Cambiar primera ciudad
+              </button>
               <button
                 type="button"
                 className="text-link"
@@ -1424,16 +1672,21 @@ export default function App() {
               {lists.favorites.length ? (
                 <div className="saved-list">
                   {lists.favorites.map((city) => (
-                    <button
-                      key={city.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchMode("primary");
-                        choosePlace(city, "primary");
-                      }}
-                    >
-                      {placeName(city)}
-                    </button>
+                    <div className="saved-row" key={city.id}>
+                      <button
+                        type="button"
+                        onClick={() => choosePlace(city, "primary")}
+                      >
+                        {placeName(city)} · Favorita
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${city.name} de favoritas`}
+                        onClick={() => removeCity("favorites", city.id)}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -1443,7 +1696,7 @@ export default function App() {
                 type="button"
                 className="clear-saved"
                 disabled={!lists.favorites.length}
-                onClick={() => setLists((old) => ({ ...old, favorites: [] }))}
+                onClick={() => setClearTarget("favorites")}
               >
                 <Trash2 size={15} /> Borrar favoritas
               </button>
@@ -1455,26 +1708,37 @@ export default function App() {
               {lists.recent.length ? (
                 <div className="saved-list">
                   {lists.recent.map((city) => (
-                    <button
-                      key={city.id}
-                      type="button"
-                      onClick={() => {
-                        setSearchMode("primary");
-                        choosePlace(city, "primary");
-                      }}
-                    >
-                      {placeName(city)}
-                    </button>
+                    <div className="saved-row" key={city.id}>
+                      <button
+                        type="button"
+                        onClick={() => choosePlace(city, "primary")}
+                      >
+                        {placeName(city)}
+                        {lists.favorites.some((fav) => fav.id === city.id)
+                          ? " · Favorita"
+                          : ""}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${city.name} de recientes`}
+                        onClick={() => removeCity("recent", city.id)}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               ) : (
-                <p>Las ciudades que elijas aparecerán aquí.</p>
+                <p>
+                  Las ciudades consultadas aparecerán aquí (Reus es solo el
+                  ejemplo inicial).
+                </p>
               )}
               <button
                 type="button"
                 className="clear-saved"
                 disabled={!lists.recent.length}
-                onClick={() => setLists((old) => ({ ...old, recent: [] }))}
+                onClick={() => setClearTarget("recent")}
               >
                 <Trash2 size={15} /> Borrar historial
               </button>
@@ -1484,10 +1748,38 @@ export default function App() {
             type="button"
             className="clear-saved clear-all"
             disabled={!lists.favorites.length && !lists.recent.length}
-            onClick={() => setLists({ favorites: [], recent: [] })}
+            onClick={() => setClearTarget("all")}
           >
             <Trash2 size={15} /> Borrar todas las ciudades guardadas
           </button>
+          {clearTarget && (
+            <div
+              className="clear-confirm"
+              role="group"
+              aria-label="Confirmar borrado"
+            >
+              <p>
+                ¿Borrar{" "}
+                {clearTarget === "all"
+                  ? "todas las ciudades guardadas"
+                  : clearTarget === "recent"
+                    ? "el historial"
+                    : "todas las favoritas"}
+                ? Esta acción no se puede deshacer.
+              </p>
+              <button type="button" onClick={confirmClear}>
+                Sí, borrar
+              </button>
+              <button type="button" onClick={() => setClearTarget(null)}>
+                Cancelar
+              </button>
+            </div>
+          )}
+          {listMessage && (
+            <p className="data-notice" role="status">
+              {listMessage}
+            </p>
+          )}
           <p className="controls-note">
             Las ciudades guardadas y preferencias desaparecen si borras los
             datos del navegador. La ubicación GPS nunca se guarda en estas
@@ -1509,6 +1801,8 @@ export default function App() {
               <img
                 src="/images/station.webp"
                 alt="Ilustración de una estación meteorológica futurista en una montaña"
+                width="1200"
+                height="509"
                 loading="lazy"
               />
             </picture>
@@ -1546,7 +1840,13 @@ export default function App() {
           </div>
         </section>
         <div className="earth-band container" aria-hidden="true">
-          <img src="/images/earth.webp" alt="" loading="lazy" />
+          <img
+            src="/images/earth.webp"
+            alt=""
+            width="1200"
+            height="670"
+            loading="lazy"
+          />
           <span>EL MUNDO CAMBIA. MANTENTE UN PASO ADELANTE.</span>
         </div>
       </main>
@@ -1559,7 +1859,7 @@ export default function App() {
                 El clima de tu mundo, a tu manera. Una forma más clara de mirar
                 al cielo.
               </p>
-              <span className="version">VERSIÓN 0.2.0</span>
+              <span className="version">VERSIÓN {version}</span>
             </div>
             <div className="footer-col">
               <h3>EXPLORAR</h3>
@@ -1579,6 +1879,15 @@ export default function App() {
                 Código en GitHub <ArrowUpRight size={13} aria-hidden="true" />
               </a>
               <a
+                href="https://libro.urukais.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Libro del Desarrollador Web{" "}
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+              <a href="/LICENSE.txt">Licencia MIT del código</a>
+              <a
                 href="https://open-meteo.com/"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1590,8 +1899,7 @@ export default function App() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Licencia de los datos{" "}
-                <ArrowUpRight size={13} aria-hidden="true" />
+                Datos · CC BY 4.0 <ArrowUpRight size={13} aria-hidden="true" />
               </a>
             </div>
             <div className="footer-col footer-info">
@@ -1603,15 +1911,23 @@ export default function App() {
               <p>
                 Las peticiones salen de tu navegador hacia Open-Meteo. Las
                 coordenadas GPS solo se envían al consultar el tiempo cercano;
-                no se guardan. Las ciudades elegidas, favoritas y unidades se
-                guardan localmente en tu navegador.
+                no se guardan ni se comparten. Las ciudades elegidas, favoritas
+                y unidades se guardan localmente en tu navegador. Autor:{" "}
+                <a
+                  href="https://urukais.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Manuel Casimiro Carrasco
+                </a>
+                .
               </p>
             </div>
           </div>
           <div className="footer-bottom">
             <span>
-              © {new Date().getFullYear()} URUKAIS-EL CLIMA · Proyecto
-              meteorológico
+              © {new Date().getFullYear()} Manuel Casimiro Carrasco · Urukais-El
+              clima
             </span>
             <span>
               HECHO PARA EXPLORAR EL CIELO{" "}

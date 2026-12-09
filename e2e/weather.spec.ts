@@ -149,7 +149,8 @@ test("personaliza unidades, guarda la ciudad y comparte solo su ID", async ({
   await expect(
     page.getByRole("button", { name: "Quitar ciudad de favoritas" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Compartir ciudad" }).click();
+  await page.getByRole("button", { name: "Preparar enlace" }).click();
+  await page.getByRole("button", { name: "Compartir o copiar enlace" }).click();
   await expect(
     page.getByRole("textbox", { name: "Enlace a la ciudad" }),
   ).toHaveValue(/city=3111933/);
@@ -215,10 +216,16 @@ test("pide ubicación únicamente tras explicarla y no comparte GPS", async ({
   await expect(
     page.getByRole("button", { name: "Guardar ciudad en favoritas" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Compartir ciudad" }).click();
+  await page.getByRole("button", { name: "Preparar enlace" }).click();
   await expect(
-    page.getByText(/No se comparten enlaces de ubicaciones GPS/),
+    page.getByText(/Esta vista es una ubicación GPS temporal/),
   ).toBeVisible();
+  const saved = await page.evaluate(() =>
+    localStorage.getItem("urukais-el-clima:v1"),
+  );
+  expect(saved).not.toContain("41.2");
+  expect(saved).not.toContain("gps");
+  expect(page.url()).not.toContain("41.2");
 });
 
 test("un enlace de ciudad carga datos nuevos sin compartir pronósticos antiguos", async ({
@@ -283,4 +290,102 @@ test("el buscador sugiere resultados tras una pausa y permite elegir con teclado
   await expect(page.locator(".place-line")).toContainText(
     "Londres, Inglaterra, Reino Unido",
   );
+});
+
+test("confirma borrado, ofrece restablecer unidades y muestra hora en curso en móvil", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".hour-current")).toContainText("Hora en curso");
+  await expect(
+    page.getByRole("button", { name: "Ver horas siguientes" }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Formato horario" })
+    .selectOption("12");
+  await page
+    .getByRole("button", { name: "Restablecer unidades y horario" })
+    .click();
+  await expect(
+    page.getByRole("combobox", { name: "Formato horario" }),
+  ).toHaveValue("24");
+  await page
+    .getByRole("button", { name: "Guardar ciudad en favoritas" })
+    .click();
+  await page.getByRole("button", { name: "Borrar favoritas" }).click();
+  await expect(
+    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Borrar favoritas" }).click();
+  await page.getByRole("button", { name: "Sí, borrar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Quitar Reus de favoritas" }),
+  ).toHaveCount(0);
+});
+
+test("enlace inválido ofrece buscador y no consulta geolocalización", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/?city=coordenadas");
+  await expect(page.getByRole("alert")).toContainText(
+    "El enlace de ciudad no es válido",
+  );
+  await page.getByRole("button", { name: "Ir al buscador" }).click();
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar una ciudad" }),
+  ).toBeFocused();
+});
+
+test("un fallo al consultar una ciudad no añade esa ciudad al historial", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    new URL(route.request().url()).searchParams.get("latitude") === "51.5"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.fulfill({ json: response }),
+  );
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          {
+            id: 2643743,
+            name: "Londres",
+            country: "Reino Unido",
+            latitude: 51.5,
+            longitude: -0.12,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".temperature")).toHaveText("20 °C");
+  await page
+    .getByRole("searchbox", { name: "Buscar una ciudad" })
+    .fill("Londres");
+  await page.getByRole("button", { name: "Explorar" }).click();
+  await page
+    .getByLabel("Resultados de búsqueda")
+    .getByRole("button", { name: /Londres/ })
+    .click();
+  await expect(
+    page.getByText("No hemos podido actualizar el tiempo"),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("urukais-el-clima:v1")!).recent,
+    ),
+  ).toEqual([]);
 });

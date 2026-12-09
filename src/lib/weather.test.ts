@@ -7,6 +7,8 @@ import {
   getWeather,
   initialPlace,
   nextHours,
+  precipitationInterval,
+  uvCategory,
   searchPlaces,
   weatherLabel,
   type WeatherResponse,
@@ -197,5 +199,16 @@ describe("fechas, unidades y caché", () => {
     );
     await expect(getPlaceById(-1)).rejects.toThrow("no válido");
     expect(mock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("periodos y valores", () => {
+  it("muestra el intervalo real de acumulación y clasifica UV sin inventar ausentes", () => {
+    expect(precipitationInterval(900)).toBe("15 min anteriores");
+    expect(precipitationInterval(3600)).toBe("1 h anteriores");
+    expect(precipitationInterval(undefined)).toBe("intervalo no indicado");
+    expect(uvCategory(null)).toBe("No disponible");
+    expect(uvCategory(7)).toBe("Alto");
+    expect(uvCategory(12)).toBe("Extremo");
   });
 });

@@ -24,6 +24,7 @@ export interface WeatherResponse {
   utc_offset_seconds: number;
   current?: {
     time?: string;
+    interval?: number | null;
     temperature_2m?: number | null;
     apparent_temperature?: number | null;
     relative_humidity_2m?: number | null;
@@ -227,6 +228,24 @@ export function formatAmount(
   return value == null || !Number.isFinite(value)
     ? "No disponible"
     : `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(value)}${unit}`;
+}
+
+export function uvCategory(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "No disponible";
+  if (value < 3) return "Bajo";
+  if (value < 6) return "Moderado";
+  if (value < 8) return "Alto";
+  if (value < 11) return "Muy alto";
+  return "Extremo";
+}
+
+export function precipitationInterval(
+  seconds: number | null | undefined,
+): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0)
+    return "intervalo no indicado";
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min anteriores`;
+  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(seconds / 3600)} h anteriores`;
 }
 
 export function formatDay(

@@ -4,15 +4,15 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 
 ![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/interfaz-prueba.webp)
 
-> Captura de la aplicación en un navegador con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
+> Captura de una versión anterior de la aplicación en un navegador con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
 
 ## Funciones
 
 - Búsqueda con sugerencias tras una pausa de 450 ms, resultados diferenciados por región y país, búsqueda manual y avisos de error con reintento.
 - Condiciones actuales separadas de la **previsión para esta hora**: cada dato muestra su hora local y unidad. Fechas sin ambigüedad («9 dic»); máxima, mínima y probabilidad de precipitación etiquetadas.
-- Personalización de °C/°F, km/h/mph y reloj de 24/12 horas. Panel desplegable de lluvia, rachas, amanecer, atardecer, UV, visibilidad, presión y nubes cuando la API devuelve estos datos.
-- Comparación de **dos** ciudades con la hora local de cada una, favoritas e historial de hasta cinco ciudades; controles para borrar ambos. Enlaces compartibles con **ID público de ciudad** que consultan datos nuevos al abrirse.
-- «Mi ubicación» explica el uso antes de pedir permiso. Nunca se almacena la ubicación GPS exacta ni se incluye en un enlace compartido.
+- Personalización de °C/°F, km/h/mph y reloj de 24/12 horas. Panel desplegable de lluvia, rachas, amanecer, atardecer, UV, visibilidad, presión al nivel del mar y nubes cuando la API devuelve estos datos. Se pueden restablecer las preferencias locales.
+- Comparación de **dos** ciudades con la hora local de cada una, favoritas e historial de hasta cinco ciudades; borrado individual o con confirmación de listas, solo tras completar una consulta (Reus inicial es un ejemplo). Enlaces compartibles con **ID público de ciudad** que consultan datos nuevos al abrirse.
+- «Mi ubicación» explica el uso antes de pedir permiso. Nunca se almacena la ubicación GPS exacta ni se incluye en un enlace compartido. Para compartir una ciudad hay que confirmar explícitamente el ID público que saldrá en el enlace; al abrirlo se consultan datos nuevos.
 - Estados de carga, datos no disponibles, errores y posible antigüedad del dato. La fuente se atribuye junto a las previsiones. No hay cuentas ni backend.
 
 ## Requisitos e instalación en Garuda Linux
@@ -44,14 +44,14 @@ En Garuda, si la descarga de Playwright falla y ya tienes Chromium instalado, pu
 
 ## Funcionamiento, hora y datos
 
-La búsqueda usa `geocoding-api.open-meteo.com`; el pronóstico usa `api.open-meteo.com`. El navegador hace peticiones directamente a esos dominios. La selección de una ciudad no se infiere de un nombre ambiguo: hay que escoger un resultado. Las fechas y las horas de los pronósticos son las **horas locales de la ciudad** que devuelve Open-Meteo, no las del dispositivo. La hora de la última consulta se convierte a la zona horaria devuelta por la API. «Condiciones actuales» y «previsión para esta hora» pueden dar números distintos: son productos diferentes. Las cifras ausentes se muestran como **No disponible**, nunca como cero.
+La búsqueda usa `geocoding-api.open-meteo.com`; el pronóstico usa `api.open-meteo.com`. El navegador hace peticiones directamente a esos dominios. La selección de una ciudad no se infiere de un nombre ambiguo: hay que escoger un resultado. Reus inicial es solo el ejemplo de arranque; no entra en el historial hasta que se elija explícitamente y se complete la consulta. La previsión marca la hora en curso y los cambios de día. Las fechas y las horas de los pronósticos son las **horas locales de la ciudad** que devuelve Open-Meteo, no las del dispositivo. La hora de la última consulta se convierte a la zona horaria devuelta por la API. «Condiciones actuales» y «previsión para esta hora» pueden dar números distintos: son productos diferentes. Las cifras ausentes se muestran como **No disponible**, nunca como cero.
 
-La probabilidad de precipitación es un **porcentaje para un periodo**, no la cantidad de lluvia en mm. El desplegable ofrece ambos datos por separado cuando existen. La señal «desactualizado» aparece si la hora del dato actual tiene más de tres horas de antigüedad respecto al reloj del dispositivo; si ese reloj es incorrecto, la advertencia puede ser inexacta. El botón **Actualizar datos** fuerza una consulta nueva. La caché meteorológica dura **5 minutos, solo en memoria**, diferenciada por coordenadas y unidades; la UI indica cuándo la usa. No se cachea la ubicación GPS exacta. El historial y las favoritas están limitados a cinco ubicaciones cada uno.
+La probabilidad horaria de precipitación es un **porcentaje para la hora anterior a la indicada**; la probabilidad diaria es el máximo de las horas del día y no es la cantidad de lluvia en mm. La precipitación actual en mm se acumula durante `current.interval` segundos, que se indica cuando la API lo devuelve. La presión mostrada es la reducida al nivel del mar. El UV se clasifica en bajo/moderado/alto/muy alto/extremo. El desplegable ofrece ambos datos por separado cuando existen. La señal «desactualizado» aparece si la hora del dato actual tiene más de tres horas de antigüedad respecto al reloj del dispositivo; si ese reloj es incorrecto, la advertencia puede ser inexacta. El botón **Actualizar datos** fuerza una consulta nueva. La caché meteorológica dura **5 minutos, solo en memoria**, diferenciada por coordenadas y unidades; la UI indica cuándo la usa. No se cachea la ubicación GPS exacta. El historial y las favoritas están limitados a cinco ubicaciones cada uno.
 
 ## Privacidad y seguridad
 
 - La geolocalización solo se solicita tras pulsar el botón de confirmación. Sus coordenadas se envían desde tu navegador a **Open-Meteo para consultar el tiempo**; no usamos un servicio de geocodificación inversa ni afirmamos conocer tu ciudad exacta. No se guardan coordenadas GPS en `localStorage`, en la caché ni en enlaces compartidos.
-- Si eliges una ciudad mediante búsqueda, se guardan **solo en este navegador** hasta cinco ciudades recientes y cinco favoritas (nombre, ID público y coordenadas de la ciudad), junto con unidades y formato horario. No se sincronizan. Se pueden borrar desde **Tus ciudades**, o al borrar los datos del navegador. Si el almacenamiento está bloqueado, se informa de ello.
+- Si eliges una ciudad mediante búsqueda, se guardan **solo en este navegador** hasta cinco ciudades recientes y cinco favoritas (nombre, ID público y coordenadas de la ciudad), junto con unidades y formato horario. No se sincronizan. Se pueden borrar individualmente o tras confirmar el borrado de listas desde **Tus ciudades**, o al borrar los datos del navegador. Si el almacenamiento está bloqueado, se informa de ello.
 - No hay analítica, anuncios ni cuentas. Las fuentes e imágenes se sirven localmente; Open-Meteo recibe la petición directa del navegador. Quien abra un enlace `?city=ID` consultará datos nuevos de esa ciudad, nunca una captura del pronóstico.
 - Nginx añade Content-Security-Policy limitada a los dos dominios de API, `nosniff`, Referrer-Policy y Permissions-Policy. Publica con **HTTPS**; la configuración Docker local usa HTTP para `localhost`. No guardes secretos en el repositorio.
 
@@ -61,7 +61,7 @@ Los datos meteorológicos y de geocodificación proceden de [Open-Meteo](https:/
 
 Los pronósticos son orientativos, cambian con los modelos y **no sustituyen avisos oficiales de emergencia**. Consulta el servicio meteorológico oficial de tu país para alertas; aquí no se enlaza a uno específico porque la cobertura es global. Algunas variables no están disponibles para todos los lugares. La aplicación no ofrece sincronización entre dispositivos. Las herramientas de generación de las ilustraciones deben revisarse antes de redistribuirlas fuera de este proyecto.
 
-Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). No hay licencia para **el código de este proyecto** hasta que su titular la elija; CC BY de los datos no licencia el código.
+Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). El **código** tiene [licencia MIT](LICENSE), copyright © 2026 Manuel Casimiro Carrasco. Los **datos** de Open-Meteo están bajo CC BY 4.0; esta atribución no licencia el código ni las ilustraciones. Autor: [Manuel Casimiro Carrasco](https://urukais.com/); su [Libro del Desarrollador Web](https://libro.urukais.com/) está enlazado en la aplicación.
 
 ## Estructura y contribuciones
 
@@ -73,4 +73,4 @@ Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. 
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` y una licencia de código requieren decisión del propietario. Versión: **0.2.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.3.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
