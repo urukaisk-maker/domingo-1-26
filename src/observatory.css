@@ -598,6 +598,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: var(--range-left, 0%);
+  width: var(--range-width, 0%);
   background: linear-gradient(90deg, #baf0a3, #ff9a53);
   border-radius: inherit;
 }

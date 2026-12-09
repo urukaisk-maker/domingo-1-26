@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -98,6 +99,18 @@ function conditionTheme(
   return "theme-cloud";
 }
 
+/**
+ * Posición de la barra diaria. Se aplica con variables CSS, no con `style`
+ * en línea: la política de seguridad (CSP) del despliegue bloquea los estilos
+ * en línea y las barras quedarían sin dibujar.
+ */
+function rangeVars(range: { left: number; width: number }): CSSProperties {
+  return {
+    ["--range-left" as string]: `${range.left.toFixed(2)}%`,
+    ["--range-width" as string]: `${range.width.toFixed(2)}%`,
+  };
+}
+
 function placeName(place: Place): string {
   return [place.name, place.admin1, place.country].filter(Boolean).join(", ");
 }
@@ -118,7 +131,7 @@ function DataCredit() {
 
 function Brand() {
   return (
-    <a className="brand" href={`${import.meta.env.BASE_URL}#inicio`}>
+    <a className="brand" href={`#inicio`}>
       <span className="brand-mark">
         <Sun size={22} strokeWidth={2.3} aria-hidden="true" />
       </span>
@@ -697,7 +710,7 @@ export default function App() {
   return (
     <div className="site-shell" id="inicio">
       <div className="top-line" aria-hidden="true" />
-      <a href={`${import.meta.env.BASE_URL}#contenido`} className="skip-link">
+      <a href={`#contenido`} className="skip-link">
         Saltar al contenido principal
       </a>
       <header className="site-header container">
@@ -715,7 +728,7 @@ export default function App() {
           {nav.map(([id, text]) => (
             <a
               key={id}
-              href={`${import.meta.env.BASE_URL}#${id}`}
+              href={`#${id}`}
               aria-current={active === id ? "location" : undefined}
               onClick={() => {
                 setMenuOpen(false);
@@ -1545,12 +1558,7 @@ export default function App() {
                           </span>
                           {range && (
                             <span className="day-range" aria-hidden="true">
-                              <span
-                                style={{
-                                  left: `${range.left}%`,
-                                  width: `${range.width}%`,
-                                }}
-                              />
+                              <span style={rangeVars(range)} />
                             </span>
                           )}
                         </div>
@@ -1895,10 +1903,7 @@ export default function App() {
                     ciudad para volver a consultar su cielo rápidamente. La
                     ciudad inicial de ejemplo no se guarda sola.
                   </p>
-                  <a
-                    href={`${import.meta.env.BASE_URL}#buscar`}
-                    className="text-link"
-                  >
+                  <a href={`#buscar`} className="text-link">
                     Buscar una ciudad{" "}
                     <ArrowRight size={15} aria-hidden="true" />
                   </a>
@@ -2080,17 +2085,11 @@ export default function App() {
               </div>
             </div>
             <div className="about-actions">
-              <a
-                href={`${import.meta.env.BASE_URL}#metodologia`}
-                className="primary-button"
-              >
+              <a href={`#metodologia`} className="primary-button">
                 Acerca del observatorio{" "}
                 <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <a
-                href={`${import.meta.env.BASE_URL}#buscar`}
-                className="text-link"
-              >
+              <a href={`#buscar`} className="text-link">
                 Explorar otra ciudad <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
@@ -2238,17 +2237,13 @@ export default function App() {
             </div>
             <nav className="footer-col" aria-labelledby="footer-explore">
               <h3 id="footer-explore">EXPLORAR</h3>
-              <a href={`${import.meta.env.BASE_URL}#inicio`}>Inicio</a>
-              <a href={`${import.meta.env.BASE_URL}#tiempo`}>El tiempo</a>
-              <a href={`${import.meta.env.BASE_URL}#buscar`}>Buscador</a>
-              <a href={`${import.meta.env.BASE_URL}#prevision`}>Previsión</a>
-              <a href={`${import.meta.env.BASE_URL}#comparar`}>Comparador</a>
-              <a href={`${import.meta.env.BASE_URL}#acerca`}>
-                Acerca del proyecto
-              </a>
-              <a href={`${import.meta.env.BASE_URL}#metodologia`}>
-                Metodología
-              </a>
+              <a href={`#inicio`}>Inicio</a>
+              <a href={`#tiempo`}>El tiempo</a>
+              <a href={`#buscar`}>Buscador</a>
+              <a href={`#prevision`}>Previsión</a>
+              <a href={`#comparar`}>Comparador</a>
+              <a href={`#acerca`}>Acerca del proyecto</a>
+              <a href={`#metodologia`}>Metodología</a>
             </nav>
             <nav className="footer-col" aria-labelledby="footer-resources">
               <h3 id="footer-resources">RECURSOS</h3>
@@ -2330,11 +2325,7 @@ export default function App() {
           </div>
         </div>
       </footer>
-      <a
-        className="back-top"
-        href={`${import.meta.env.BASE_URL}#inicio`}
-        aria-label="Volver al inicio"
-      >
+      <a className="back-top" href={`#inicio`} aria-label="Volver al inicio">
         <ArrowUpRight size={18} aria-hidden="true" />
       </a>
     </div>

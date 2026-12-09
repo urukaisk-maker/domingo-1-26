@@ -7,7 +7,7 @@ import react from "@vitejs/plugin-react";
 const CSP =
   "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; " +
   "connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; " +
-  "img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'";
+  "img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'";
 
 function cspMeta(): Plugin {
   return {
