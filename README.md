@@ -31,7 +31,7 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 - **Tres horas distinguidas y explicadas**: «Hora del dato» (cuándo vale el dato del modelo), «Consultado a las» (cuándo se pidió) y la previsión de esa misma hora. El bloque «Sobre estos datos» las define una por una en vez de darlas por entendidas.
 - **Probabilidad diaria con etiqueta**: la cifra de lluvia de cada día lleva «Prob. máx.» visible y un `aria-label` completo, de modo que un «0 %» no aparece huérfano. El primer día se marca como «Hoy» y la nota explica que el icono resume el código diario de Open-Meteo.
 - **Periodo de precipitación literal**: se sigue leyendo de `current.interval` que devuelve la API («Acumulada en los 15 min anteriores», «1 hora anterior»), nunca fijado en el texto.
-- **Historial y favoritas, sin contradicción**: guardar una ciudad no la añade a consultas recientes y el texto vacío lo dice; **comparar una ciudad sí cuenta como consulta**.
+- **Historial y favoritas, sin contradicción**: guardar una ciudad no la añade a consultas recientes y el texto vacío lo dice; **comparar una ciudad sí cuenta como consulta**, pero solo entra al historial cuando su pronóstico llega correctamente. Si la consulta falla, no se guarda nada, y las ubicaciones GPS temporales nunca se registran.
 - **Compartir más claro**: «Preparar enlace» pasa a «Compartir ciudad», que abre una confirmación con «Copiar o compartir enlace» antes de tocar el portapapeles.
 - **Ajustes de caché**: la clave de memoria incluye el formato horario, así que cambiar entre 12 h y 24 h ya no muestra horas con el formato anterior hasta refrescar.
 

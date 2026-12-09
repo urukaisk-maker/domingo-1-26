@@ -360,6 +360,9 @@ export default function App() {
         if (!controller.signal.aborted) {
           setCompareResult(data);
           setCompareError("");
+          // Comparing a city is consulting it: it enters the history only once
+          // the request succeeds, so a failed comparison records nothing.
+          setLists((old) => rememberPlace(old, comparePlace));
         }
       },
       (error: unknown) => {
@@ -521,9 +524,6 @@ export default function App() {
       setComparePlace(selected);
       setCompareResult(null);
       setCompareError("");
-      // Comparing is consulting too, but only for cities the person chose.
-      if (typeof selected.id === "number")
-        setLists((old) => rememberPlace(old, selected));
     } else {
       if (comparePlace?.id === selected.id) {
         setComparePlace(null);

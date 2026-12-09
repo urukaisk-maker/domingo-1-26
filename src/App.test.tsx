@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 import { clearWeatherCache } from "./lib/weather";
@@ -304,6 +310,37 @@ describe("personalización y acciones", () => {
         selector: ".compare-card .compare-city",
       }),
     ).toBeInTheDocument();
+    // La ciudad comparada entra en el historial cuando llega su pronóstico.
+    await waitFor(() =>
+      expect(readStored().lists.recent.map((city) => city.name)).toContain(
+        "París",
+      ),
+    );
+  });
+
+  it("no registra la ciudad comparada si su consulta falla", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("18 °C", { selector: ".temperature" });
+    await user.click(
+      screen.getByRole("button", { name: /Añadir segunda ciudad/ }),
+    );
+    await user.type(
+      screen.getByRole("searchbox", { name: "Buscar una ciudad" }),
+      "Paris",
+    );
+    await user.click(screen.getByRole("button", { name: /Explorar/ }));
+    const results = await screen.findByLabelText("Resultados de búsqueda");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("", { status: 503 })),
+    );
+    await user.click(within(results).getByText("Texas, Estados Unidos"));
+    await waitFor(() =>
+      expect(readStored().lists.recent.map((city) => city.name)).not.toContain(
+        "París",
+      ),
+    );
   });
 });
 

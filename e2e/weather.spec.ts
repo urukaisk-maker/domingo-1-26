@@ -832,3 +832,56 @@ test("las tres horas y la probabilidad diaria quedan explicadas y sin ambigüeda
   await expect(page.locator(".hours-key")).toContainText("Hora del dato");
   await expect(page.locator(".hours-key")).toContainText("Consultado a las");
 });
+
+test("la ciudad comparada solo entra al historial si su consulta se completa", async ({
+  page,
+}) => {
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        results: [
+          {
+            id: 124,
+            name: "París",
+            admin1: "Texas",
+            country: "Estados Unidos",
+            latitude: 33.66,
+            longitude: -95.55,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".current-card")).toBeVisible();
+  await page.getByRole("button", { name: /Añadir segunda ciudad/ }).click();
+  await page
+    .getByRole("searchbox", { name: "Buscar una ciudad" })
+    .fill("Paris");
+  const results = page.getByLabel("Resultados de búsqueda");
+  await results.getByText("Texas, Estados Unidos").click();
+  await expect(page.locator(".compare-card-secondary")).toBeVisible();
+  // La lista se persiste en un efecto: se espera a que llegue al almacenamiento.
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const raw = localStorage.getItem("urukais-el-clima:v1");
+        return raw
+          ? JSON.parse(raw).recent?.map((c: { name: string }) => c.name)
+          : [];
+      }),
+    )
+    .toContain("París");
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("urukais-el-clima:v1") ?? "{}"),
+  );
+  // Ninguna entrada guarda coordenadas de GPS: solo ciudades con ID público.
+  expect(
+    (stored.recent ?? []).every(
+      (city: { id: unknown }) => typeof city.id === "number",
+    ),
+  ).toBe(true);
+});
