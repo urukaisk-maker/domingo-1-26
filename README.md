@@ -19,7 +19,8 @@ Aplicación meteorológica en español, adaptable a móvil y escritorio. Consult
 - **Web publicada con GitHub Pages** en <https://urukaisk-maker.github.io/domingo-1-26/>, servida por HTTPS por GitHub. Consulta [Publicación en GitHub Pages](#publicación-en-github-pages) para saber qué cubre y qué no.
 - El despliegue en Pages **no usa Docker**: publica la compilación estática de Vite. El contenedor Nginx sigue disponible y probado en CI, pero no es el medio de publicación elegido.
 - Las pruebas automáticas se ejecutaron en Chromium de escritorio con respuestas simuladas de la API; incluyen Axe con contraste en cuatro temas.
-- **No** se han probado dispositivos Android o iPhone reales. El guion para hacerlo está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md).
+- **Validación manual: no registrada.** No hay sesiones anotadas en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md) ni pruebas en dispositivos Android o iPhone físicos. El despliegue está verificado (carga, datos y rutas), pero eso no equivale a una validación de uso real.
+- **No** se han probado dispositivos Android o iPhone reales. El guion para hacerlo está en [`docs/pruebas-manuales.md`](docs/pruebas-manuales.md), con una tabla de registro todavía vacía.
 - **Docker local no se pudo probar en el entorno de esta revisión** (sin Docker, Podman ni Nginx instalados). La imagen y el arranque HTTP del contenedor **sí** se comprueban en CI; si construyes la imagen en tu equipo, confírmalo antes de afirmar que funciona.
 - La geolocalización puede probarse en `localhost` (origen seguro). En HTTP público el navegador puede bloquearla; la búsqueda manual de ciudades sigue funcionando sin GPS.
 
@@ -46,7 +47,7 @@ La aplicación es un frontend que consulta Open-Meteo desde el navegador, así q
 
 Antes de publicar, el flujo ejecuta `npm ci`, lint y las pruebas unitarias; si algo falla, no se despliega. `npm run build -- --base=/NOMBRE-DEL-REPOSITORIO/` permite reproducir la compilación de Pages en local.
 
-**Qué no demuestra este despliegue.** Pages aloja la web, pero no sustituye las comprobaciones manuales: no hay pruebas en dispositivos Android/iPhone reales y la geolocalización debe probarse en la URL publicada con el permiso del navegador. El repositorio y la publicación de GitHub (v0.6.0) distribuyen el código; la web es un artefacto aparte que se regenera en cada push.
+**Qué no demuestra este despliegue.** Pages aloja la web, pero no sustituye las comprobaciones manuales: no hay pruebas en dispositivos Android/iPhone reales y la geolocalización debe probarse en la URL publicada con el permiso del navegador. El repositorio y la publicación de GitHub (v0.6.1) distribuyen el código; la web es un artefacto aparte que se regenera en cada push.
 
 ## Observatorio atmosférico — 0.5.1
 
@@ -152,7 +153,8 @@ Las ilustraciones WebP de `src/images/` (Vite las reescribe con hash al compilar
 - `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
 - `src/App.tsx`, `src/styles.css`, `src/observatory.css`, `src/components/WeatherGlyph.tsx`: interfaz, iconos, accesibilidad y diseño adaptable.
 - `docs/design-system.md`: guía de paleta, espaciado, componentes y movimiento.
-- `docs/pruebas-manuales.md`: guion de revisión en navegador, móvil real, accesibilidad, GPS y red.
+- `docs/pruebas-manuales.md`: guion de revisión en navegador, móvil real, accesibilidad, GPS y red, con tabla de registro de sesiones.
+- `docs/plan-0.7.0.md`: criterios para convertir problemas observados en cambios, sin añadir funciones sin motivo.
 - `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
 - `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
 - `scripts/serve-local.mjs`: servidor estático opcional (`npm run serve`) con las mismas cabeceras, solo para revisar la compilación en local.

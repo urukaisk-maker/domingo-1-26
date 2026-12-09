@@ -1,6 +1,6 @@
-# Guion de pruebas manuales — Urukais-El clima 0.5.0
+# Guion de pruebas manuales — Urukais-El clima 0.6.1
 
-> **Estado:** guion pendiente de ejecución en dispositivos reales. La web **sí** está publicada con HTTPS en <https://urukais.com/domingo-1-26/>, pero en esta revisión **no** se han probado móviles Android o iPhone físicos. Las comprobaciones automáticas (Chromium, Axe y pruebas unitarias) están descritas en el [README](../README.md).
+> **Estado:** guion **sin ejecución registrada** en dispositivos reales. La web está publicada con HTTPS en <https://urukais.com/domingo-1-26/> y las comprobaciones automáticas (Chromium, Axe, pruebas unitarias y el contenedor en CI) están descritas en el [README](../README.md), pero **no hay ninguna sesión manual anotada** en este documento. Hasta que la tabla de «Registro de ejecuciones» tenga filas, esta lista es material de trabajo, no un certificado.
 
 > Las comprobaciones de esta lista que se refieren a la web publicada deben hacerse sobre **la URL de Pages**, no solo en local: es el único entorno donde se aplican la ruta base `/domingo-1-26/` y la política de seguridad insertada en el HTML.
 
@@ -82,4 +82,26 @@ Sirve para una revisión humana antes de integrar en `master` o publicar una ver
 
 ## 8. Cierre de la revisión
 
-Registra en la incidencia o PR: versión `0.6.0`, commit revisado, dispositivos y navegadores usados, comprobaciones fallidas y capturas. La web publicada y la publicación de GitHub son artefactos distintos: la primera se regenera en cada push a `master`; la segunda documenta una versión concreta. Si una comprobación falla en la web publicada pero no en local, sospecha primero de la ruta base (`/domingo-1-26/`) o de la política de seguridad.
+Registra en la incidencia o PR: versión `0.6.1`, commit revisado, dispositivos y navegadores usados, comprobaciones fallidas y capturas. La web publicada y la publicación de GitHub son artefactos distintos: la primera se regenera en cada push a `master`; la segunda documenta una versión concreta. Si una comprobación falla en la web publicada pero no en local, sospecha primero de la ruta base (`/domingo-1-26/`) o de la política de seguridad.
+
+## Registro de ejecuciones
+
+Rellena una fila por sesión. **No** marques una casilla sin haberla comprobado.
+
+| Fecha | Dispositivo / navegador    | Versión y commit | Comprobaciones (n.º) | Fallos encontrados | Incidencia |
+| ----- | -------------------------- | ---------------- | -------------------- | ------------------ | ---------- |
+| —     | _Sin sesiones registradas_ | —                | —                    | —                  | —          |
+
+### Docker local
+
+| Fecha | Equipo / sistema                 | Comando                        | Resultado | Evidencia |
+| ----- | -------------------------------- | ------------------------------ | --------- | --------- |
+| —     | _Sin ejecución local registrada_ | `docker compose up --build -d` | —         | —         |
+
+La única verificación del contenedor hasta hoy es la de CI (job `docker`: construcción, arranque y respuesta HTTP). Ese job **no** es Docker local ni sustituye una prueba en Garuda; si la ejecutas, anota versión de Docker, salida de `docker compose ps` y la URL comprobada.
+
+## Consejos para la sesión
+
+- Prueba primero **sin mirar el código ni este documento**: el objetivo es detectar dudas, no confirmar lo que ya sabemos.
+- Anota la tarea exacta, lo que hizo la persona, dónde dudó y qué esperaba. Una duda repetida en dos personas es una mejora candidata más fuerte que una opinión aislada.
+- Si algo falla, captura la URL, la hora local de la ciudad, el texto del error y el navegador. No incluyas coordenadas exactas.
