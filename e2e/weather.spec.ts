@@ -90,7 +90,7 @@ test("reintenta después de un fallo de la API", async ({ page }) => {
   );
   await page.goto("/");
   await expect(
-    page.getByText("No hemos podido actualizar el tiempo"),
+    page.getByText("No podemos conectar con los datos meteorológicos"),
   ).toBeVisible();
   failing = false;
   await page.getByRole("button", { name: /Reintentar/ }).click();
@@ -381,11 +381,94 @@ test("un fallo al consultar una ciudad no añade esa ciudad al historial", async
     .getByRole("button", { name: /Londres/ })
     .click();
   await expect(
-    page.getByText("No hemos podido actualizar el tiempo"),
+    page.getByText("No podemos conectar con los datos meteorológicos"),
   ).toBeVisible();
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("urukais-el-clima:v1")!).recent,
     ),
   ).toEqual([]);
+});
+
+test("observatorio prioriza datos reales, iconos y rango diario en móvil pequeño", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        ...response,
+        current: {
+          ...response.current,
+          precipitation: 0,
+          interval: 900,
+          weather_code: 0,
+          is_day: 0,
+        },
+        daily: {
+          ...response.daily,
+          time: ["2026-12-09", "2026-12-10"],
+          temperature_2m_max: [22, 18],
+          temperature_2m_min: [11, 5],
+          weather_code: [0, 3],
+          precipitation_probability_max: [10, 30],
+        },
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".temperature")).toHaveText("20 °C");
+  await expect(page.locator(".hero-observation")).toContainText(
+    "Reus, Cataluña, España",
+  );
+  await expect(page.locator(".hero-observation")).toContainText("20 °C");
+  await expect(page.locator(".weather-grid")).toHaveClass(/theme-night/);
+  await expect(page.locator(".metric-wide")).toContainText("0 mm");
+  await expect(page.locator(".day-range")).toHaveCount(2);
+  await expect(page.locator(".hour-description").first()).toHaveText(
+    "Poco nuboso",
+  );
+  const search = await page
+    .getByRole("searchbox", { name: "Buscar una ciudad" })
+    .boundingBox();
+  const image = await page.locator(".hero-image").boundingBox();
+  expect(search!.y).toBeLessThan(image!.y);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
+test("movimiento reducido mantiene visible la consola sin animación", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".temperature")).toHaveText("20 °C");
+  const animation = await page
+    .locator(".current-card")
+    .evaluate((node) => getComputedStyle(node).animationName);
+  expect(animation).toBe("none");
+});
+
+test("el menú móvil se cierra con Escape y devuelve el foco", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({ json: response }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await page
+    .getByRole("navigation", { name: "Navegación principal" })
+    .getByRole("link", { name: "Previsión" })
+    .focus();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Abrir menú" })).toBeFocused();
+  await expect(
+    page.getByRole("navigation", { name: "Navegación principal" }),
+  ).toBeHidden();
 });

@@ -13,14 +13,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudMoon,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
   Compass,
   Crosshair,
   Droplets,
@@ -30,13 +22,11 @@ import {
   LocateFixed,
   MapPin,
   Menu,
-  Moon,
   RefreshCw,
   Search,
   Share2,
   Sun,
   Trash2,
-  Wind,
   X,
   type LucideProps,
 } from "lucide-react";
@@ -63,6 +53,7 @@ import {
   type WeatherResponse,
 } from "./lib/weather";
 import { version } from "../package.json";
+import { WeatherGlyph } from "./components/WeatherGlyph";
 import {
   readStored,
   rememberPlace,
@@ -81,16 +72,25 @@ function iconFor(
   code: number | null | undefined,
   isDay = true,
 ): WeatherIconType {
-  if (code == null) return Cloud;
-  if (code === 0) return isDay ? Sun : Moon;
-  if ([1, 2].includes(code)) return isDay ? CloudSun : CloudMoon;
-  if (code === 3) return Cloud;
-  if ([45, 48].includes(code)) return CloudFog;
-  if ([51, 53, 55, 56, 57].includes(code)) return CloudDrizzle;
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return CloudRain;
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return CloudSnow;
-  if ([95, 96, 99].includes(code)) return CloudLightning;
-  return Cloud;
+  return function LocalWeatherGlyph(props: LucideProps) {
+    return <WeatherGlyph code={code} isDay={isDay} {...props} />;
+  };
+}
+
+function conditionTheme(
+  code: number | null | undefined,
+  isDay: boolean,
+): string {
+  if (code === 0) return isDay ? "theme-clear" : "theme-night";
+  if (code === 45 || code === 48) return "theme-fog";
+  if ([71, 73, 75, 77, 85, 86].includes(code ?? -1)) return "theme-snow";
+  if (
+    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(
+      code ?? -1,
+    )
+  )
+    return "theme-rain";
+  return "theme-cloud";
 }
 
 function placeName(place: Place): string {
@@ -217,11 +217,21 @@ export default function App() {
   const searchController = useRef<AbortController | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInput = useRef<HTMLInputElement | null>(null);
+  const menuToggle = useRef<HTMLButtonElement | null>(null);
   const weather = result?.data;
   const current = weather?.current;
   const CurrentIcon = iconFor(current?.weather_code, current?.is_day !== 0);
   const hours = weather ? nextHours(weather) : [];
   const days = weather ? dailyForecast(weather) : [];
+  const dayTemperatures = days
+    .flatMap((day) => [day.low, day.high])
+    .filter(
+      (value): value is number => value != null && Number.isFinite(value),
+    );
+  const scaleMin = dayTemperatures.length ? Math.min(...dayTemperatures) : 0;
+  const scaleSpan = dayTemperatures.length
+    ? Math.max(1, Math.max(...dayTemperatures) - scaleMin)
+    : 1;
   const tempUnit = prefs.temperature === "celsius" ? " °C" : " °F";
   const windUnit = prefs.wind === "kmh" ? " km/h" : " mph";
   const stale = weather ? isStale(weather) : false;
@@ -621,6 +631,12 @@ export default function App() {
         <nav
           className={menuOpen ? "nav-links open" : "nav-links"}
           aria-label="Navegación principal"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              setMenuOpen(false);
+              menuToggle.current?.focus();
+            }
+          }}
         >
           {nav.map(([id, text]) => (
             <a
@@ -648,6 +664,7 @@ export default function App() {
         </button>
         <button
           className="menu-toggle"
+          ref={menuToggle}
           type="button"
           aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={menuOpen}
@@ -661,8 +678,8 @@ export default function App() {
           <div className="hero-image" aria-hidden="true" />
           <div className="hero-content">
             <div className="eyebrow">
-              <span className="live-pulse" /> DATOS ABIERTOS · UNA NUEVA
-              PERSPECTIVA <span className="eyebrow-index">/ 001</span>
+              <span className="live-pulse" /> OBSERVATORIO ATMOSFÉRICO
+              <span className="eyebrow-index">/ 001</span>
             </div>
             <h1 id="hero-title">
               El clima de tu mundo
@@ -687,7 +704,7 @@ export default function App() {
                   id="city-search"
                   autoComplete="off"
                   type="search"
-                  placeholder="Madrid, Valencia, Bogotá…"
+                  placeholder="Busca una ciudad, por ejemplo Reus"
                   value={query}
                   onChange={(event) => {
                     searchController.current?.abort();
@@ -717,7 +734,7 @@ export default function App() {
                     "Buscando…"
                   ) : (
                     <>
-                      <span>Explorar</span>
+                      <span>Explorar el clima</span>
                       <ArrowRight size={18} aria-hidden="true" />
                     </>
                   )}
@@ -726,7 +743,9 @@ export default function App() {
               <p className="search-hint" aria-live="polite">
                 {searchMode === "compare"
                   ? "Elige la segunda ciudad para comparar."
-                  : `Ciudad consultada: ${placeName(place)}`}
+                  : linkPending
+                    ? "Resolviendo ciudad del enlace…"
+                    : `Ciudad consultada: ${placeName(place)}`}
               </p>
               <div
                 className="search-announcement sr-only"
@@ -800,6 +819,16 @@ export default function App() {
                     <p className="empty-results">
                       No encontramos esa ciudad. Prueba con otro nombre o añade
                       el país.
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => {
+                          setMatches(null);
+                          searchInput.current?.focus();
+                        }}
+                      >
+                        Modificar búsqueda
+                      </button>
                     </p>
                   )}
                 </div>
@@ -810,8 +839,31 @@ export default function App() {
               <span /> Sin registro ni clave API
             </div>
           </div>
+          <aside
+            className="hero-observation"
+            aria-label="Resumen del tiempo consultado"
+          >
+            <span className="hero-observation-label">
+              ESTACIÓN SELECCIONADA / 01
+            </span>
+            <strong>
+              {linkPending ? "Abriendo ciudad del enlace…" : placeName(place)}
+            </strong>
+            <span className="hero-observation-reading">
+              {loading
+                ? "Consultando datos…"
+                : weatherError && !weather
+                  ? "Datos no disponibles"
+                  : formatValue(current?.temperature_2m, tempUnit)}
+            </span>
+            <span>
+              {!loading && weather
+                ? `${weatherError ? "Últimos datos disponibles · " : ""}${weatherLabel(current?.weather_code)} · ${formatHour(current?.time, prefs.clock)} · ${weather.timezone}`
+                : "Datos de Open-Meteo cuando estén disponibles"}
+            </span>
+          </aside>
           <div className="hero-corner" aria-hidden="true">
-            <span>01 / URUKAIS SYSTEM</span>
+            <span>URUKAIS / OBSERVATORIO</span>
             <Compass size={26} strokeWidth={1.2} />
           </div>
         </section>
@@ -843,9 +895,21 @@ export default function App() {
         {locationError && (
           <div className="container location-alert" role="alert">
             <MapPin size={18} aria-hidden="true" />
-            <span>{locationError}</span>
-            <button type="button" onClick={() => setLocationPrompt(true)}>
-              Reintentar ubicación
+            <span>
+              <strong>No podemos acceder a tu ubicación.</strong>{" "}
+              {locationError}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                locationError.includes("denegado")
+                  ? searchInput.current?.focus()
+                  : setLocationPrompt(true)
+              }
+            >
+              {locationError.includes("denegado")
+                ? "Buscar ciudad"
+                : "Reintentar ubicación"}
             </button>
             <button
               type="button"
@@ -892,7 +956,7 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">// CONDICIONES ACTUALES</span>
+              <span className="section-kicker">01 / OBSERVACIÓN</span>
               <h2 id="weather-title">
                 El tiempo <em>ahora.</em>
               </h2>
@@ -930,8 +994,8 @@ export default function App() {
             </div>
           ) : weatherError && !weather ? (
             <div className="state-panel error-panel" role="alert">
-              <CloudLightning size={38} aria-hidden="true" />
-              <h3>No hemos podido actualizar el tiempo</h3>
+              <div className="error-illustration" aria-hidden="true" />
+              <h3>No podemos conectar con los datos meteorológicos</h3>
               <p>
                 {weatherError}. Comprueba tu conexión y vuelve a intentarlo.
               </p>
@@ -947,18 +1011,14 @@ export default function App() {
             weather && (
               <>
                 <div
-                  className={
-                    current?.is_day === 0
-                      ? "weather-grid night-mode"
-                      : "weather-grid"
-                  }
+                  className={`weather-grid ${conditionTheme(current?.weather_code, current?.is_day !== 0)}`}
                 >
                   <article className="current-card">
                     <div className="card-top">
                       <span className="tag">
-                        <span className="tag-dot" /> CONDICIONES ACTUALES
+                        <span className="tag-dot" /> DATOS DEL MODELO
                       </span>
-                      <span className="card-id">UR / CURRENT_01</span>
+                      <span className="card-id">OBSERVACIÓN / 001</span>
                     </div>
                     <div className="place-line">
                       <MapPin size={18} aria-hidden="true" />
@@ -1018,7 +1078,11 @@ export default function App() {
                     <article className="metric-card">
                       <div className="metric-top">
                         <span>02 / VIENTO</span>
-                        <Wind size={23} aria-hidden="true" />
+                        <WeatherGlyph
+                          kind="wind"
+                          size={23}
+                          aria-hidden="true"
+                        />
                       </div>
                       <strong>
                         {formatValue(current?.wind_speed_10m, windUnit)}
@@ -1030,21 +1094,14 @@ export default function App() {
                     </article>
                     <article className="metric-card metric-wide">
                       <div className="metric-top">
-                        <span>03 / PERSPECTIVA</span>
-                        <Globe2 size={22} aria-hidden="true" />
+                        <span>03 / PRECIPITACIÓN</span>
+                        <Droplets size={23} aria-hidden="true" />
                       </div>
-                      <div className="metric-wide-body">
-                        <div>
-                          <strong>
-                            Tu ventana
-                            <br />
-                            <i>al futuro.</i>
-                          </strong>
-                          <p>Previsiones locales, visión global.</p>
-                        </div>
-                        <span className="metric-circle">
-                          <ArrowUpRight size={22} aria-hidden="true" />
-                        </span>
+                      <strong>
+                        {formatAmount(current?.precipitation, " mm")}
+                      </strong>
+                      <div className="metric-bottom">
+                        Acumulada · {precipitationInterval(current?.interval)}
                       </div>
                     </article>
                   </div>
@@ -1242,7 +1299,7 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">// PRÓXIMOS DÍAS</span>
+              <span className="section-kicker">02 / PREVISIÓN</span>
               <h2 id="forecast-title">
                 Lo que <em>viene.</em>
               </h2>
@@ -1336,11 +1393,15 @@ export default function App() {
                             <span className="hour-time">
                               {formatHour(hour.time, prefs.clock)}
                             </span>
+                            <span className="hour-node" aria-hidden="true" />
                             <HourIcon
                               size={30}
                               strokeWidth={1.5}
                               aria-label={weatherLabel(hour.code)}
                             />
+                            <span className="hour-description">
+                              {weatherLabel(hour.code)}
+                            </span>
                             <strong>
                               {formatValue(hour.temperature, tempUnit)}
                             </strong>
@@ -1348,8 +1409,8 @@ export default function App() {
                               className="rain-chance"
                               aria-label={`Probabilidad de precipitación ${formatValue(hour.rain, " %")}`}
                             >
-                              <Droplets size={12} aria-hidden="true" />{" "}
-                              {formatValue(hour.rain, " %")}
+                              <Droplets size={12} aria-hidden="true" /> Prob.
+                              precip. {formatValue(hour.rain, " %")}
                             </span>
                           </div>
                         );
@@ -1401,9 +1462,22 @@ export default function App() {
                             {formatValue(day.rain, " %")}
                           </span>
                           <span className="day-temps">
-                            <span>Máx. {formatValue(day.high, tempUnit)}</span>
                             <small>Mín. {formatValue(day.low, tempUnit)}</small>
+                            <span>Máx. {formatValue(day.high, tempUnit)}</span>
                           </span>
+                          {day.low != null &&
+                            day.high != null &&
+                            Number.isFinite(day.low) &&
+                            Number.isFinite(day.high) && (
+                              <span className="day-range" aria-hidden="true">
+                                <span
+                                  style={{
+                                    left: `${Math.max(0, ((day.low - scaleMin) / scaleSpan) * 100)}%`,
+                                    width: `${Math.max(3, ((day.high - day.low) / scaleSpan) * 100)}%`,
+                                  }}
+                                />
+                              </span>
+                            )}
                         </div>
                       );
                     })}
@@ -1539,9 +1613,7 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">
-                // DOS CIUDADES, UNA VISIÓN
-              </span>
+              <span className="section-kicker">04 / COMPARACIÓN</span>
               <h2 id="compare-title">
                 Compara <em>horizontes.</em>
               </h2>
@@ -1562,6 +1634,23 @@ export default function App() {
                 : "Añadir segunda ciudad"}
             </button>
           </div>
+          {!comparePlace && (
+            <div className="compare-empty">
+              <Globe2 size={32} aria-hidden="true" />
+              <h3>Compara dos horizontes.</h3>
+              <p>
+                Añade otra ciudad para ver sus condiciones actuales junto a la
+                ubicación principal.
+              </p>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={startCompare}
+              >
+                Añadir ciudad <ArrowRight size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {comparePlace && (
             <>
               {result &&
@@ -1584,7 +1673,7 @@ export default function App() {
                     )
                   );
                 })()}
-              <div className="comparison-grid">
+              <div className="comparison-grid" data-label="VS">
                 <CityCard place={place} result={result} prefs={prefs} />
                 {compareError && !compareResult ? (
                   <div className="compare-card" role="alert">
@@ -1654,9 +1743,9 @@ export default function App() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">// TU ESPACIO</span>
+              <span className="section-kicker">03 / TUS ESTACIONES</span>
               <h2 id="saved-title">
-                Tus <em>ciudades.</em>
+                Tus <em>estaciones.</em>
               </h2>
               <p>
                 Guardadas solo en este navegador; no se sincronizan entre
@@ -1677,7 +1766,8 @@ export default function App() {
                         type="button"
                         onClick={() => choosePlace(city, "primary")}
                       >
-                        {placeName(city)} · Favorita
+                        <Heart size={14} aria-hidden="true" /> {placeName(city)}{" "}
+                        <span>Consultar</span>
                       </button>
                       <button
                         type="button"
@@ -1690,7 +1780,16 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <p>Guarda una ciudad desde el panel del tiempo.</p>
+                <div className="saved-empty">
+                  <p>
+                    <strong>Tu observatorio está vacío.</strong> Guarda una
+                    ciudad para volver a consultar su cielo rápidamente.
+                  </p>
+                  <a href="#buscar" className="text-link">
+                    Buscar una ciudad{" "}
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                </div>
               )}
               <button
                 type="button"
@@ -1714,9 +1813,9 @@ export default function App() {
                         onClick={() => choosePlace(city, "primary")}
                       >
                         {placeName(city)}
-                        {lists.favorites.some((fav) => fav.id === city.id)
-                          ? " · Favorita"
-                          : ""}
+                        {lists.favorites.some((fav) => fav.id === city.id) && (
+                          <small>Favorita</small>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -1730,8 +1829,8 @@ export default function App() {
                 </div>
               ) : (
                 <p>
-                  Las ciudades consultadas aparecerán aquí (Reus es solo el
-                  ejemplo inicial).
+                  Todavía no hay consultas recientes. Las ciudades que consultes
+                  aparecerán aquí (Reus es solo el ejemplo inicial).
                 </p>
               )}
               <button
@@ -1796,11 +1895,11 @@ export default function App() {
             <picture>
               <source
                 media="(max-width: 600px)"
-                srcSet="/images/station-mobile.webp"
+                srcSet="/images/observatory-station-mobile.webp"
               />
               <img
-                src="/images/station.webp"
-                alt="Ilustración de una estación meteorológica futurista en una montaña"
+                src="/images/observatory-station.webp"
+                alt="Observatorio meteorológico futurista en una montaña, sobre un mar de nubes"
                 width="1200"
                 height="509"
                 loading="lazy"
@@ -1841,7 +1940,7 @@ export default function App() {
         </section>
         <div className="earth-band container" aria-hidden="true">
           <img
-            src="/images/earth.webp"
+            src="/images/observatory-earth.webp"
             alt=""
             width="1200"
             height="670"
@@ -1864,6 +1963,7 @@ export default function App() {
             <div className="footer-col">
               <h3>EXPLORAR</h3>
               <a href="#inicio">Inicio</a>
+              <a href="#tiempo">El tiempo</a>
               <a href="#buscar">Buscador</a>
               <a href="#prevision">Previsión</a>
               <a href="#comparar">Comparador</a>
@@ -1924,6 +2024,13 @@ export default function App() {
               </p>
             </div>
           </div>
+          <p className="footer-credits">
+            Ilustraciones originales generadas para Urukais-El clima y
+            optimizadas en WebP · Iconos meteorológicos SVG propios · Otros
+            iconos: Lucide (ISC) · Fuentes DM Sans y Space Grotesk (SIL OFL).
+            Los datos meteorológicos son de Open-Meteo (CC BY 4.0); la licencia
+            MIT corresponde al código.
+          </p>
           <div className="footer-bottom">
             <span>
               © {new Date().getFullYear()} Manuel Casimiro Carrasco · Urukais-El

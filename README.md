@@ -2,9 +2,13 @@
 
 Aplicación meteorológica en español, adaptable a móvil y escritorio. Consulta ciudades del mundo, compara dos ubicaciones y muestra condiciones actuales y pronósticos con datos de [Open-Meteo](https://open-meteo.com/). Arranca en Reus (Tarragona) sin pedir ubicación. El **nombre del repositorio de GitHub no cambia**.
 
-![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/interfaz-prueba.webp)
+![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/observatorio-prueba.webp)
 
-> Captura de una versión anterior de la aplicación en un navegador con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
+> Captura del rediseño «Observatorio atmosférico» con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
+
+## Observatorio atmosférico — 0.4.0
+
+Portada cinematográfica en dos zonas (texto y buscador antes de la imagen en móvil), resumen alimentado por los datos consultados y consola meteorológica con fondos estáticos que responden al código del tiempo. Iconos SVG locales, línea temporal horaria y barras diarias calculadas sobre valores reales; sin estados «en directo» ni cifras decorativas que se puedan confundir con mediciones. Cuatro imágenes originales para este proyecto, optimizadas en seis variantes WebP (aprox. 8–100 KiB por archivo). Consulta la [guía del sistema visual](docs/design-system.md) para paleta, componentes, contraste, movimiento y criterios de accesibilidad.
 
 ## Funciones
 
@@ -51,7 +55,7 @@ La probabilidad horaria de precipitación es un **porcentaje para la hora anteri
 ## Privacidad y seguridad
 
 - La geolocalización solo se solicita tras pulsar el botón de confirmación. Sus coordenadas se envían desde tu navegador a **Open-Meteo para consultar el tiempo**; no usamos un servicio de geocodificación inversa ni afirmamos conocer tu ciudad exacta. No se guardan coordenadas GPS en `localStorage`, en la caché ni en enlaces compartidos.
-- Si eliges una ciudad mediante búsqueda, se guardan **solo en este navegador** hasta cinco ciudades recientes y cinco favoritas (nombre, ID público y coordenadas de la ciudad), junto con unidades y formato horario. No se sincronizan. Se pueden borrar individualmente o tras confirmar el borrado de listas desde **Tus ciudades**, o al borrar los datos del navegador. Si el almacenamiento está bloqueado, se informa de ello.
+- Si eliges una ciudad mediante búsqueda, se guardan **solo en este navegador** hasta cinco ciudades recientes y cinco favoritas (nombre, ID público y coordenadas de la ciudad), junto con unidades y formato horario. No se sincronizan. Se pueden borrar individualmente o tras confirmar el borrado de listas desde **Tus estaciones**, o al borrar los datos del navegador. Si el almacenamiento está bloqueado, se informa de ello.
 - No hay analítica, anuncios ni cuentas. Las fuentes e imágenes se sirven localmente; Open-Meteo recibe la petición directa del navegador. Quien abra un enlace `?city=ID` consultará datos nuevos de esa ciudad, nunca una captura del pronóstico.
 - Nginx añade Content-Security-Policy limitada a los dos dominios de API, `nosniff`, Referrer-Policy y Permissions-Policy. Publica con **HTTPS**; la configuración Docker local usa HTTP para `localhost`. No guardes secretos en el repositorio.
 
@@ -61,16 +65,17 @@ Los datos meteorológicos y de geocodificación proceden de [Open-Meteo](https:/
 
 Los pronósticos son orientativos, cambian con los modelos y **no sustituyen avisos oficiales de emergencia**. Consulta el servicio meteorológico oficial de tu país para alertas; aquí no se enlaza a uno específico porque la cobertura es global. Algunas variables no están disponibles para todos los lugares. La aplicación no ofrece sincronización entre dispositivos. Las herramientas de generación de las ilustraciones deben revisarse antes de redistribuirlas fuera de este proyecto.
 
-Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). El **código** tiene [licencia MIT](LICENSE), copyright © 2026 Manuel Casimiro Carrasco. Los **datos** de Open-Meteo están bajo CC BY 4.0; esta atribución no licencia el código ni las ilustraciones. Autor: [Manuel Casimiro Carrasco](https://urukais.com/); su [Libro del Desarrollador Web](https://libro.urukais.com/) está enlazado en la aplicación.
+Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos meteorológicos son SVG propios; los iconos generales provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). El **código** tiene [licencia MIT](LICENSE), copyright © 2026 Manuel Casimiro Carrasco. Los **datos** de Open-Meteo están bajo CC BY 4.0; esta atribución no licencia el código ni las ilustraciones. Autor: [Manuel Casimiro Carrasco](https://urukais.com/); su [Libro del Desarrollador Web](https://libro.urukais.com/) está enlazado en la aplicación.
 
 ## Estructura y contribuciones
 
 - `src/lib/weather.ts`: API, formatos de fecha/hora, caché temporal y tipos.
 - `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
-- `src/App.tsx`, `src/styles.css`: interfaz, accesibilidad y diseño adaptable.
+- `src/App.tsx`, `src/styles.css`, `src/observatory.css`, `src/components/WeatherGlyph.tsx`: interfaz, iconos, accesibilidad y diseño adaptable.
+- `docs/design-system.md`: guía de paleta, espaciado, componentes y movimiento.
 - `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
 - `Dockerfile`, `compose.yaml`, `nginx-main.conf`, `nginx.conf`: construcción multi-etapa, servidor no privilegiado y cabeceras.
 - `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
 - `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
 
-Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.3.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` requiere decisión del propietario. Versión: **0.4.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

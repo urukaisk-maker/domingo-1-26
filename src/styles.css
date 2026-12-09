@@ -1,8 +1,6 @@
 @import "@fontsource/dm-sans/latin-400.css";
-@import "@fontsource/dm-sans/latin-500.css";
 @import "@fontsource/dm-sans/latin-600.css";
 @import "@fontsource/dm-sans/latin-700.css";
-@import "@fontsource/space-grotesk/latin-400.css";
 @import "@fontsource/space-grotesk/latin-500.css";
 @import "@fontsource/space-grotesk/latin-600.css";
 @import "@fontsource/space-grotesk/latin-700.css";
@@ -190,7 +188,7 @@ img {
       rgba(8, 15, 13, 0.12) 100%
     ),
     linear-gradient(0deg, rgba(8, 14, 12, 0.75), transparent 55%),
-    url("/images/hero.webp") center/cover;
+    url("/images/observatory-hero.webp") center/cover;
 }
 .hero-content {
   position: relative;
@@ -1235,7 +1233,7 @@ img {
         rgba(8, 15, 13, 0.35) 100%
       ),
       linear-gradient(0deg, #07110c99, transparent 50%),
-      url("/images/hero.webp") center/cover;
+      url("/images/observatory-hero.webp") center/cover;
   }
   .ticker-last {
     display: none;
@@ -1990,7 +1988,7 @@ img {
     background:
       linear-gradient(90deg, rgba(6, 13, 11, 0.94), rgba(8, 15, 13, 0.7)),
       linear-gradient(0deg, #07110c99, transparent 50%),
-      url("/images/hero-mobile.webp") center/cover;
+      url("/images/observatory-hero-mobile.webp") center/cover;
   }
   .hero-content {
     padding-bottom: 78px;
