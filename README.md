@@ -1,69 +1,76 @@
-# NEXA WEATHER
+# Urukais-El clima
 
-Aplicación meteorológica frontend en español, adaptable a móvil, tableta y escritorio. Busca ciudades del mundo, muestra tiempo actual y previsión horaria y diaria con datos reales de [Open-Meteo](https://open-meteo.com/). Arranca en **Reus (Tarragona)** sin pedir permiso de ubicación. No hay cuentas, backend ni base de datos.
+Aplicación meteorológica en español, adaptable a móvil y escritorio. Consulta ciudades del mundo, compara dos ubicaciones y muestra condiciones actuales y pronósticos con datos de [Open-Meteo](https://open-meteo.com/). Arranca en Reus (Tarragona) sin pedir ubicación. El **nombre del repositorio de GitHub no cambia**.
 
-## Requisitos
+![Interfaz de Urukais-El clima en escritorio, con datos simulados para la captura](docs/interfaz-prueba.webp)
 
-- Docker con el complemento Compose **o** Node.js 24 y npm.
-- Conexión a Internet desde el navegador para consultar Open-Meteo. La app no incluye datos simulados en producción.
-- Para «Mi ubicación», navegador con geolocalización y contexto seguro (HTTPS o `localhost`) y permiso explícito del usuario.
+> Captura de la aplicación en un navegador con **respuesta de prueba simulada**; no representa datos meteorológicos reales.
 
-En Garuda Linux (Arch), puedes instalar Docker y Compose y arrancar el servicio así:
+## Funciones
+
+- Búsqueda con sugerencias tras una pausa de 450 ms, resultados diferenciados por región y país, búsqueda manual y avisos de error con reintento.
+- Condiciones actuales separadas de la **previsión para esta hora**: cada dato muestra su hora local y unidad. Fechas sin ambigüedad («9 dic»); máxima, mínima y probabilidad de precipitación etiquetadas.
+- Personalización de °C/°F, km/h/mph y reloj de 24/12 horas. Panel desplegable de lluvia, rachas, amanecer, atardecer, UV, visibilidad, presión y nubes cuando la API devuelve estos datos.
+- Comparación de **dos** ciudades con la hora local de cada una, favoritas e historial de hasta cinco ciudades; controles para borrar ambos. Enlaces compartibles con **ID público de ciudad** que consultan datos nuevos al abrirse.
+- «Mi ubicación» explica el uso antes de pedir permiso. Nunca se almacena la ubicación GPS exacta ni se incluye en un enlace compartido.
+- Estados de carga, datos no disponibles, errores y posible antigüedad del dato. La fuente se atribuye junto a las previsiones. No hay cuentas ni backend.
+
+## Requisitos e instalación en Garuda Linux
+
+- Docker y su complemento Compose, o Node.js 24 y npm.
+- Conexión a Internet **desde el navegador** para las llamadas a Open-Meteo. No se necesita clave para la API gratuita **solo en uso no comercial**.
+- La geolocalización necesita permiso explícito y un origen seguro (HTTPS o `localhost`). En una publicación usa HTTPS.
 
 ```bash
 sudo pacman -Syu docker docker-compose
 sudo systemctl enable --now docker
-```
-
-Por defecto, el acceso al socket de Docker requiere permisos de administrador; usa `sudo docker compose` en los comandos siguientes, o configura el acceso de tu usuario **solo si comprendes que el grupo `docker` da privilegios equivalentes a root**. Si no deseas configurar Docker, usa la opción npm de abajo.
-
-## Arranque con Docker
-
-```bash
 sudo docker compose up --build -d
 ```
 
-Abre **http://localhost:8080**. Para detenerlo: `sudo docker compose down`. Si el puerto 8080 está ocupado, cambia el mapeo de puertos en `compose.yaml`.
+Abre **http://localhost:8080**. Detén la aplicación con `sudo docker compose down`. Si 8080 está ocupado, cambia el lado izquierdo de `"8080:8080"` en `compose.yaml` (por ejemplo, `"8081:8080"`). El contenedor construye la app con Node 24 y la sirve como usuario sin privilegios con Nginx en el puerto interno 8080. Usar el grupo `docker` en lugar de `sudo` da permisos equivalentes a root: valora ese riesgo antes de configurarlo.
 
-## Desarrollo local
+## Desarrollo y pruebas
 
 ```bash
 npm ci
-npm run dev
+npm run dev            # http://localhost:5173
+npm run check          # ESLint, pruebas, TypeScript, build y formato
+npx playwright install chromium
+npm run test:e2e       # respuestas simuladas de la API
+npm run build          # salida estática en dist/
 ```
 
-Abre la dirección que muestra Vite (por defecto `http://localhost:5173`).
+En Garuda, si la descarga de Playwright falla y ya tienes Chromium instalado, puedes intentar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` (puede haber incompatibilidades de versión). El CI ejecuta también un **arranque y respuesta HTTP del contenedor**. Los tests no dependen de la disponibilidad de Open-Meteo.
 
-```bash
-npm run check       # ESLint, Vitest, TypeScript, build y Prettier
-npm run test:e2e    # requiere: npx playwright install chromium
-npm run build       # salida estática en dist/
-```
+## Funcionamiento, hora y datos
 
-En Garuda, si ya tienes `chromium` instalado pero no puedes descargar el navegador de Playwright, también puedes probar con `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` (puede haber incompatibilidades si las versiones son muy distintas).
+La búsqueda usa `geocoding-api.open-meteo.com`; el pronóstico usa `api.open-meteo.com`. El navegador hace peticiones directamente a esos dominios. La selección de una ciudad no se infiere de un nombre ambiguo: hay que escoger un resultado. Las fechas y las horas de los pronósticos son las **horas locales de la ciudad** que devuelve Open-Meteo, no las del dispositivo. La hora de la última consulta se convierte a la zona horaria devuelta por la API. «Condiciones actuales» y «previsión para esta hora» pueden dar números distintos: son productos diferentes. Las cifras ausentes se muestran como **No disponible**, nunca como cero.
 
-## Funcionamiento
+La probabilidad de precipitación es un **porcentaje para un periodo**, no la cantidad de lluvia en mm. El desplegable ofrece ambos datos por separado cuando existen. La señal «desactualizado» aparece si la hora del dato actual tiene más de tres horas de antigüedad respecto al reloj del dispositivo; si ese reloj es incorrecto, la advertencia puede ser inexacta. El botón **Actualizar datos** fuerza una consulta nueva. La caché meteorológica dura **5 minutos, solo en memoria**, diferenciada por coordenadas y unidades; la UI indica cuándo la usa. No se cachea la ubicación GPS exacta. El historial y las favoritas están limitados a cinco ubicaciones cada uno.
 
-1. Escribe al menos dos letras y pulsa **Explorar**. Selecciona una ciudad en los resultados (ciudad, región y país cuando existan).
-2. Consulta temperatura, sensación térmica, humedad, viento, próximas horas y próximos siete días. «—» indica datos no disponibles.
-3. **Mi ubicación** solicita permiso solo al pulsarlo. Las coordenadas se envían directamente desde el navegador a Open-Meteo para la previsión; no se guardan en esta aplicación. Si se deniega el permiso, siempre se puede buscar por ciudad.
-4. **Actualizar datos** y **Reintentar** permiten repetir una consulta fallida sin recargar la página.
+## Privacidad y seguridad
 
-Los tiempos y fechas se muestran en la zona horaria devuelta por la API. La API de geocodificación consulta `geocoding-api.open-meteo.com`; la previsión consulta `api.open-meteo.com`. No se necesita clave para el **uso inicial no comercial**.
+- La geolocalización solo se solicita tras pulsar el botón de confirmación. Sus coordenadas se envían desde tu navegador a **Open-Meteo para consultar el tiempo**; no usamos un servicio de geocodificación inversa ni afirmamos conocer tu ciudad exacta. No se guardan coordenadas GPS en `localStorage`, en la caché ni en enlaces compartidos.
+- Si eliges una ciudad mediante búsqueda, se guardan **solo en este navegador** hasta cinco ciudades recientes y cinco favoritas (nombre, ID público y coordenadas de la ciudad), junto con unidades y formato horario. No se sincronizan. Se pueden borrar desde **Tus ciudades**, o al borrar los datos del navegador. Si el almacenamiento está bloqueado, se informa de ello.
+- No hay analítica, anuncios ni cuentas. Las fuentes e imágenes se sirven localmente; Open-Meteo recibe la petición directa del navegador. Quien abra un enlace `?city=ID` consultará datos nuevos de esa ciudad, nunca una captura del pronóstico.
+- Nginx añade Content-Security-Policy limitada a los dos dominios de API, `nosniff`, Referrer-Policy y Permissions-Policy. Publica con **HTTPS**; la configuración Docker local usa HTTP para `localhost`. No guardes secretos en el repositorio.
 
-## Datos, límites y atribución
+## Atribución y limitaciones
 
-Los datos meteorológicos y de geocodificación son de [Open-Meteo](https://open-meteo.com/) y se atribuyen junto a la información meteorológica en la interfaz. Los datos de la API se distribuyen bajo [CC BY 4.0](https://open-meteo.com/en/licence). Consulta los [términos actuales](https://open-meteo.com/en/terms) antes de publicarla: la API gratuita es **solo para uso no comercial** y tiene límites de peticiones (a fecha de redacción: 10 000/día, 5 000/hora y 600/minuto). Para uso comercial se requiere un plan apropiado. Las previsiones son orientativas: **no sirven como alerta de emergencia**. Esta aplicación no es un servicio oficial de meteorología.
+Los datos meteorológicos y de geocodificación proceden de [Open-Meteo](https://open-meteo.com/) y se atribuyen junto a su visualización. La API ofrece datos bajo [CC BY 4.0](https://open-meteo.com/en/licence) y sus fuentes de ubicaciones incluyen [GeoNames](https://www.geonames.org/). Revisa los [términos vigentes](https://open-meteo.com/en/terms) antes de publicar: la API gratuita es **solo para uso no comercial** y tiene límites de llamadas (a diciembre de 2026: 10 000/día, 5 000/hora y 600/minuto). Para uso comercial se requiere un plan adecuado.
 
-Las tres ilustraciones de `public/images/` son recursos originales generados para este proyecto y optimizados en WebP. Los iconos de interfaz provienen de [Lucide](https://lucide.dev/) (licencia ISC). La interfaz usa DM Sans y Space Grotesk distribuidas localmente mediante Fontsource (licencia SIL Open Font License); si no están disponibles, se usa la tipografía del sistema.
+Los pronósticos son orientativos, cambian con los modelos y **no sustituyen avisos oficiales de emergencia**. Consulta el servicio meteorológico oficial de tu país para alertas; aquí no se enlaza a uno específico porque la cobertura es global. Algunas variables no están disponibles para todos los lugares. La aplicación no ofrece sincronización entre dispositivos. Las herramientas de generación de las ilustraciones deben revisarse antes de redistribuirlas fuera de este proyecto.
 
-## Estructura
+Las ilustraciones WebP de `public/images/` fueron generadas para este proyecto. Los iconos provienen de [Lucide](https://lucide.dev/) (ISC); las fuentes DM Sans y Space Grotesk se sirven localmente mediante Fontsource (SIL OFL). No hay licencia para **el código de este proyecto** hasta que su titular la elija; CC BY de los datos no licencia el código.
 
-- `src/lib/weather.ts`: consultas a Open-Meteo, tipos y formato de datos.
-- `src/App.tsx`: experiencia de búsqueda, permisos y estados de la interfaz.
-- `src/styles.css`: diseño adaptable, contraste, foco de teclado y movimiento reducido.
-- `src/**/*.test.*` y `e2e/`: pruebas unitarias, de interfaz y de navegador con respuestas simuladas.
-- `Dockerfile`, `compose.yaml`, `nginx.conf`: construcción y servicio estático.
-- `.github/workflows/ci.yml`: controles automáticos en GitHub Actions.
+## Estructura y contribuciones
 
-Versión: 0.1.0. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26). No se declara una licencia de código hasta que el titular elija una; la licencia CC BY de los datos **no** es la licencia del código.
+- `src/lib/weather.ts`: API, formatos de fecha/hora, caché temporal y tipos.
+- `src/lib/storage.ts`: preferencias, historial y favoritas con validación de datos almacenados.
+- `src/App.tsx`, `src/styles.css`: interfaz, accesibilidad y diseño adaptable.
+- `src/**/*.test.*`, `e2e/`: pruebas unitarias y de navegador con respuestas simuladas.
+- `Dockerfile`, `compose.yaml`, `nginx.conf`: construcción multi-etapa, servidor estático y cabeceras.
+- `.github/workflows/ci.yml`: pruebas, análisis, construcción y prueba HTTP del contenedor en cada push/PR.
+- `.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/`: actualizaciones y plantillas para informar problemas/proponer funciones.
+
+Para contribuir, abre una incidencia con pasos reproducibles o una propuesta y envía una PR pequeña con pruebas y `npm run check` pasando. No compartas coordenadas privadas en incidencias. Las pruebas automáticas Axe cubren una parte de WCAG 2.2 AA; todavía hacen falta revisión manual con lector de pantalla, contraste y zoom, y una medición Lighthouse en un entorno con acceso real a la API. La protección de `master` y una licencia de código requieren decisión del propietario. Versión: **0.2.0**. Código fuente: [urukaisk-maker/domingo-1-26](https://github.com/urukaisk-maker/domingo-1-26).

@@ -2,9 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import { clearWeatherCache } from "./lib/weather";
+import { readStored } from "./lib/storage";
 
 const forecast = {
   timezone: "Europe/Madrid",
+  utc_offset_seconds: 3600,
   current: {
     time: "2026-12-09T15:00",
     temperature_2m: 18,
@@ -30,6 +33,8 @@ const forecast = {
 };
 
 beforeEach(() => {
+  localStorage.clear();
+  clearWeatherCache();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -72,13 +77,15 @@ describe("interfaz", () => {
     vi.stubGlobal("navigator", { ...navigator, geolocation });
     render(<App />);
     expect(
-      await screen.findByText("Reus, Cataluña, España"),
+      await screen.findByText("Reus, Cataluña, España", {
+        selector: ".place-line span",
+      }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("18°").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("18 °C").length).toBeGreaterThan(0);
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(
       screen.getAllByText(/Datos meteorológicos: Open-Meteo/),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it("permite elegir entre ciudades homónimas, sin seleccionar automáticamente", async () => {
@@ -93,7 +100,9 @@ describe("interfaz", () => {
     expect(within(results).getAllByText("París")).toHaveLength(2);
     await user.click(within(results).getByText("Texas, Estados Unidos"));
     expect(
-      await screen.findByText("París, Texas, Estados Unidos"),
+      await screen.findByText("París, Texas, Estados Unidos", {
+        selector: ".place-line span",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -108,12 +117,14 @@ describe("interfaz", () => {
       "fetch",
       vi.fn().mockResolvedValue(new Response("", { status: 503 })),
     );
-    await user.click(screen.getByRole("button", { name: "Actualizar datos" }));
+    await user.click(
+      screen.getByRole("button", { name: "Actualizar datos meteorológicos" }),
+    );
     expect(
-      await screen.findByText("No hemos podido cargar el tiempo"),
+      await screen.findByText("No hemos podido actualizar el tiempo"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Reintentar/ }),
+      screen.getAllByRole("button", { name: /Reintentar/ })[1],
     ).toBeInTheDocument();
   });
 
@@ -151,12 +162,18 @@ describe("interfaz", () => {
     });
     render(<App />);
     expect(getCurrentPosition).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: /Mi ubicación/ }));
+    await user.click(screen.getByRole("button", { name: /Usar mi ubicación/ }));
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole("button", { name: /Continuar y pedir permiso/ }),
+    );
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Permiso de ubicación denegado",
     );
     expect(
-      await screen.findByText("Reus, Cataluña, España"),
+      await screen.findByText("Reus, Cataluña, España", {
+        selector: ".place-line span",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -178,9 +195,74 @@ describe("interfaz", () => {
     expect(
       await screen.findByText(/Algunos datos no están disponibles/),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No disponible").length).toBeGreaterThan(0);
     expect(
       screen.getByText("Previsión horaria no disponible."),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("personalización y acciones", () => {
+  it("cambia unidades y persiste la preferencia en el navegador", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(
+      await screen.findByText("18 °C", { selector: ".temperature" }),
+    ).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Unidad de temperatura" }),
+      "fahrenheit",
+    );
+    expect(readStored().prefs.temperature).toBe("fahrenheit");
+    expect(
+      await screen.findByText("18 °F", { selector: ".temperature" }),
+    ).toBeInTheDocument();
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(
+      calls.some(
+        ([url]) =>
+          new URL(String(url)).searchParams.get("temperature_unit") ===
+          "fahrenheit",
+      ),
+    ).toBe(true);
+  });
+
+  it("guarda favoritas y permite borrarlas sin guardar datos GPS", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("18 °C", { selector: ".temperature" });
+    await user.click(
+      screen.getByRole("button", { name: "Guardar ciudad en favoritas" }),
+    );
+    expect(readStored().lists.favorites).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Borrar favoritas" }));
+    expect(readStored().lists.favorites).toHaveLength(0);
+  });
+
+  it("compara dos ciudades y comparte solo el identificador público", async () => {
+    const user = userEvent.setup();
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    vi.stubGlobal("navigator", { ...navigator, clipboard });
+    render(<App />);
+    await screen.findByText("18 °C", { selector: ".temperature" });
+    await user.click(screen.getByRole("button", { name: "Compartir ciudad" }));
+    expect(clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining("city=3111933"),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Añadir segunda ciudad/ }),
+    );
+    await user.type(
+      screen.getByRole("searchbox", { name: "Buscar una ciudad" }),
+      "Paris",
+    );
+    await user.click(screen.getByRole("button", { name: /Explorar/ }));
+    const results = await screen.findByLabelText("Resultados de búsqueda");
+    await user.click(within(results).getByText("Texas, Estados Unidos"));
+    expect(
+      await screen.findByText("París, Texas, Estados Unidos", {
+        selector: ".compare-card .section-kicker",
+      }),
     ).toBeInTheDocument();
   });
 });
