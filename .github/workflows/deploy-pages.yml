@@ -38,7 +38,7 @@ jobs:
           npm run build -- --base=/${{ github.event.repository.name }}/
 
       - name: Preparar los archivos para Pages
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
